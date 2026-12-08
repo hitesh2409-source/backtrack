@@ -102,7 +102,7 @@ function seed(){return[
 {id:6,type:'lost',title:'Grey backpack with laptop sleeve',desc:'Grey backpack, front pocket has a keychain of a yellow duck.',cat:CATS[4],place:PLACES[3],date:day(4),contact:'Sneha, 98xxxx0404',q:'',status:'open'},
 {id:7,type:'found',title:'Scientific calculator',desc:'Casio calculator left after the exam.',cat:CATS[5],place:PLACES[7],date:day(5),contact:'Dept office',q:'Is there a name written inside the cover?',status:'resolved'}]}
 /* ---- Data layer: paste your Supabase anon public key to switch from this-device storage to the shared database ---- */
-const SUPABASE_URL='https://lkbkhdzxbdrvpcwjjeqw.supabase.co',SUPABASE_KEY='sb_publishable_ffa65d1b-9bfc-49bf-b567-7c28de06c494';
+const SUPABASE_URL='https://lkbkhdzxbdrvpcwjjeqw.supabase.co/rest/v1/',SUPABASE_KEY='sb_publishable_GFO01kHex4OCA87zeU5AyQ_rgbiQqLY';
 let sb=null;
 function localGet(){try{const a=localStorage.getItem(KEY);if(a)return JSON.parse(a)}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items,mine}))}catch(e){}}
