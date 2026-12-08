@@ -34,3 +34,9 @@ create policy "add reports"    on reports for insert with check (true);
 create policy "update reports" on reports for update using (true);
 create policy "delete reports" on reports for delete using (true);
 create policy "add claims"     on claims  for insert with check (true);
+
+-- Required since Oct 2026: new tables must be granted to the API roles explicitly
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.reports to anon, authenticated;
+grant insert on table public.claims to anon, authenticated;
+grant usage, select on sequence public.claims_id_seq to anon, authenticated;
