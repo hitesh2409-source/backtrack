@@ -1,19 +1,45 @@
 const CATS=['Phone & gadgets','Wallet & cards','ID card','Keys','Bags','Books & stationery','Clothing','Other'];
-const PLACES=['Central Library','Main Canteen','Admin Building','Auditorium','Sports Complex','Hostel area','Bus stand','Department block'];
+/* ---- Campus map: [x, y, width, height] of each landmark on a 693 x 510 canvas ---- */
+const MAP={
+'Administrative Block':[17,35,138,59],'Central Lawn':[209,53,110,91],'Central Library':[547,35,128,59],
+'B-Block':[17,135,138,59],'Open-air Amphitheatre':[209,180,110,65],'C-Block':[410,135,120,101],'D-Block':[547,135,128,101],
+'Sports Complex':[17,254,138,109],'Central Canteen':[209,280,110,65],'Computer Centre':[410,263,120,64],'E-Block':[547,263,128,64],
+'University Hostels':[296,373,101,61],'Health Centre':[410,363,120,46],'Bank & ATM':[547,363,128,46],'Gate 1 (Main)':[296,455,101,39],'Gate 2':[410,455,100,39]};
+const PLACES=Object.keys(MAP);
+const cor=p=>{const m=MAP[p];return m?[m[0]+16,m[1]+16]:null};
+const ctr=p=>{const m=MAP[p];return m?[m[0]+m[2]/2,m[1]+m[3]/2]:null};
+function lines(n){const out=[];let cur='';n.split(' ').forEach(x=>{if(cur&&(cur+' '+x).length>13){out.push(cur);cur=x}else cur=(cur?cur+' ':'')+x});out.push(cur);return out}
+function placeCounts(){const c={};items.forEach(i=>{if(i.status!=='open'||!MAP[i.place])return;(c[i.place]=c[i.place]||{lost:0,found:0})[i.type]++});return c}
+function mapSVG(o){o=o||{};
+let s='<svg class="map" viewBox="0 0 693 510" role="img" aria-label="Campus map">';
+s+='<g class="mp-r"><line x1="347" y1="17" x2="347" y2="436"/><line x1="0" y1="180" x2="693" y2="180"/><line x1="0" y1="254" x2="347" y2="254"/><line x1="347" y1="262" x2="693" y2="262"/><line x1="347" y1="352" x2="693" y2="352"/><line x1="193" y1="53" x2="193" y2="346"/></g>';
+PLACES.forEach(p=>{const [x,y,w,h]=MAP[p],ls=lines(p);
+s+='<g'+(o.noclick?'':' data-blk="'+esc(p)+'" class="mp-g"')+'><rect class="mp-b'+(o.sel===p?' sel':'')+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8"/>';
+ls.forEach((t,i)=>{s+='<text class="mp-t" x="'+(x+w/2)+'" y="'+(y+h/2-(ls.length-1)*6.5+4+i*13)+'">'+esc(t)+'</text>'});
+s+='</g>'});
+if(o.counts)for(const p in o.counts){const m=MAP[p];if(!m)continue;let k=0;
+[['lost','var(--lost)'],['found','var(--found)']].forEach(([t,col])=>{const n=o.counts[p][t];if(n){const cx=m[0]+m[2]-12-k*22,cy=m[1]+12;s+='<g pointer-events="none"><circle cx="'+cx+'" cy="'+cy+'" r="9" fill="'+col+'"/><text class="mp-n" x="'+cx+'" y="'+(cy+4)+'">'+n+'</text></g>';k++}})}
+if(o.line&&o.line[0]!==o.line[1]){const A=cor(o.line[0]),B=cor(o.line[1]);if(A&&B)s+='<line class="mp-l" x1="'+A[0]+'" y1="'+A[1]+'" x2="'+B[0]+'" y2="'+B[1]+'"/>'}
+(o.marks||[]).forEach((m,i)=>{const c=cor(m.place);if(c)s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+(i?8:12)+'" fill="var(--'+m.type+')" stroke="#fff" stroke-width="2.5" pointer-events="none"/>'});
+return s+'</svg>'}
+function mapSet(n){const e=$('fmap');if(e)e.innerHTML=mapSVG({sel:n})}
+function mapClick(n){const s=$('fP');if(s&&$('ov').classList.contains('on')){s.value=n;mapSet(n)}else{f.place=f.place===n?'':n;render()}}
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-blk]');if(g)mapClick(g.getAttribute('data-blk'))});
 const KEY='backtrack-v1';
-let items=[],mine=[],f={type:'all',cat:'all',q:'',mine:false};
+let items=[],mine=[],f={type:'all',cat:'all',q:'',mine:false,place:''};
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 function seed(){return[
-{id:1,type:'lost',title:'Black Boat earbuds case',desc:'Black charging case with a scratch on the lid, left earbud inside.',cat:CATS[0],place:PLACES[0],date:day(1),contact:'Riya, 98xxxx0101',q:'',status:'open'},
-{id:2,type:'found',title:'Black earbuds charging case',desc:'Found on a desk on the second floor, small scratch on top.',cat:CATS[0],place:PLACES[0],date:day(0),contact:'Library desk, ask for Mr. Sharma',q:'Which brand is printed on the case?',status:'open'},
-{id:3,type:'found',title:'Blue water bottle',desc:'Steel bottle with a sticker of a mountain.',cat:CATS[7],place:PLACES[1],date:day(2),contact:'Aman, 98xxxx0202',q:'What sticker is on it?',status:'open'},
-{id:4,type:'lost',title:'Hostel room key with red tag',desc:'Single key on a red fabric tag, lost on the way to the bus stand.',cat:CATS[3],place:PLACES[6],date:day(3),contact:'Kabir, 98xxxx0303',q:'',status:'open'},
-{id:5,type:'found',title:'Student ID card',desc:'ID card in a clear sleeve, found near the notice board.',cat:CATS[2],place:PLACES[2],date:day(1),contact:'Admin office, window 2',q:'What is the roll number?',status:'open'},
-{id:6,type:'lost',title:'Grey backpack with laptop sleeve',desc:'Grey backpack, front pocket has a keychain of a yellow duck.',cat:CATS[4],place:PLACES[3],date:day(4),contact:'Sneha, 98xxxx0404',q:'',status:'open'},
-{id:7,type:'found',title:'Scientific calculator',desc:'Casio calculator left after the exam.',cat:CATS[5],place:PLACES[7],date:day(5),contact:'Dept office',q:'Is there a name written inside the cover?',status:'resolved'}]}
-/* ---- Data layer: paste your Supabase anon public key to switch from this-device storage to the shared database ---- */
+{id:1,type:'lost',title:'Black Boat earbuds case',desc:'Black charging case with a scratch on the lid, left earbud inside.',cat:CATS[0],place:'Central Library',date:day(1),contact:'Riya, 98xxxx0101',q:'',status:'open'},
+{id:2,type:'found',title:'Black earbuds charging case',desc:'Found on a desk on the second floor, small scratch on top.',cat:CATS[0],place:'Central Library',date:day(0),contact:'Library desk, ask for Mr. Sharma',q:'Which brand is printed on the case?',status:'open'},
+{id:3,type:'found',title:'Blue water bottle',desc:'Steel bottle with a sticker of a mountain.',cat:CATS[7],place:'Central Canteen',date:day(2),contact:'Aman, 98xxxx0202',q:'What sticker is on it?',status:'open'},
+{id:4,type:'lost',title:'Hostel room key with red tag',desc:'Single key on a red fabric tag, lost on the way to the gate.',cat:CATS[3],place:'University Hostels',date:day(3),contact:'Kabir, 98xxxx0303',q:'',status:'open'},
+{id:5,type:'found',title:'Student ID card',desc:'ID card in a clear sleeve, found near the notice board.',cat:CATS[2],place:'Administrative Block',date:day(1),contact:'Admin office, window 2',q:'What is the roll number?',status:'open'},
+{id:6,type:'lost',title:'Grey backpack with laptop sleeve',desc:'Grey backpack, front pocket has a keychain of a yellow duck.',cat:CATS[4],place:'Open-air Amphitheatre',date:day(4),contact:'Sneha, 98xxxx0404',q:'',status:'open'},
+{id:7,type:'found',title:'Scientific calculator',desc:'Casio calculator left after the exam.',cat:CATS[5],place:'D-Block',date:day(5),contact:'Dept office',q:'Is there a name written inside the cover?',status:'resolved'},
+{id:8,type:'found',title:'Dark rucksack',desc:'Rucksack with a small rubber duck charm hanging from the front zip, found on the lawn benches.',cat:CATS[4],place:'Central Lawn',date:day(3),contact:'Guard room, Gate 1',q:'What is hanging from the front pocket?',status:'open'}]}
+/* ---- Data layer: Supabase project URL + publishable key (safe for front-end code; never put the secret key here) ---- */
 const SUPABASE_URL='https://lkbkhdzxbdrvpcwjjeqw.supabase.co',SUPABASE_KEY='sb_publishable_GFO01kHex4OCA87zeU5AyQ_rgbiQqLY';
 let sb=null;
 function localGet(){try{const a=localStorage.getItem(KEY);if(a)return JSON.parse(a)}catch(e){}return null}
@@ -38,15 +64,35 @@ const STOP=new Set('the and with for was has have near from this that its inside
 const stem=w=>w.replace(/(ing|es|s)$/,'');
 const toks=s=>(String(s).toLowerCase().match(/[a-z0-9]{3,}/g)||[]).filter(w=>!STOP.has(w)).map(stem);
 function cosine(a,b){const A={},B={};toks(a).forEach(w=>A[w]=(A[w]||0)+1);toks(b).forEach(w=>B[w]=(B[w]||0)+1);let d=0,na=0,nb=0;for(const k in A){na+=A[k]*A[k];if(B[k])d+=A[k]*B[k]}for(const k in B)nb+=B[k]*B[k];return na&&nb?d/Math.sqrt(na*nb):0}
-const GROUPS=[['Central Library','Admin Building','Department block'],['Main Canteen','Sports Complex','Auditorium'],['Hostel area','Bus stand']];
-const nearScore=(a,b)=>a===b?1:GROUPS.some(g=>g.includes(a)&&g.includes(b))?.5:0;
-function parts(a,b){
-const text=.8*cosine(a.title+' '+a.desc,b.title+' '+b.desc)+(a.cat===b.cat?.2:0);
+const nearScore=(a,b)=>{if(a===b)return 1;const A=ctr(a),B=ctr(b);return A&&B?Math.max(0,1-Math.hypot(A[0]-B[0],A[1]-B[1])/380):0};
+const aiCache={},aiFail={};let curShow=null;
+function parts(a,b,ai){
+let text=.8*cosine(a.title+' '+a.desc,b.title+' '+b.desc)+(a.cat===b.cat?.2:0);
 let photo=null;if(a.sig&&b.sig){const p=a.sig.reduce((s,v,i)=>s+Math.min(v,b.sig[i]),0);photo=Math.max(0,Math.min(1,(p-.25)/.6))}
+if(ai){text=.85*ai.text+(a.cat===b.cat?.15:0);if(ai.photo!=null)photo=ai.photo}
 const dd=Math.abs(new Date(a.date)-new Date(b.date))/864e5;
-return{text,photo,place:nearScore(a.place,b.place),date:dd>7?0:dd<=1?1:1-(dd-1)/6}}
-function score(a,b){const x=parts(a,b);let s=0,w=0;for(const k in W){if(x[k]!=null){s+=W[k]*x[k];w+=W[k]}}return{total:Math.round(s/w*100),x}}
+return{text:Math.min(1,text),photo,place:nearScore(a.place,b.place),date:dd>7?0:dd<=1?1:1-(dd-1)/6}}
+function score(a,b){const ai=aiCache[a.id+'-'+b.id]||aiCache[b.id+'-'+a.id];const x=parts(a,b,ai);let s=0,w=0;for(const k in W){if(x[k]!=null){s+=W[k]*x[k];w+=W[k]}}return{total:Math.round(s/w*100),x,ai:!!ai,reason:ai&&ai.reason}}
 function matchesFor(it){return items.filter(o=>o.type!==it.type&&o.status==='open'&&o.id!==it.id).map(o=>({o,...score(it,o)})).filter(m=>m.total>=40).sort((a,b)=>b.total-a.total).slice(0,4)}
+/* ---- AI matching: the browser sends the report + up to 5 candidates to a Supabase Edge Function, which asks the AI (the AI key stays on the server) ---- */
+function aiCands(it){return items.filter(o=>o.type!==it.type&&o.status==='open'&&o.id!==it.id).map(o=>({o,t:score(it,o).total})).sort((x,y)=>y.t-x.t).slice(0,5).map(x=>x.o)}
+function needAI(it){if(!sb||(aiFail[it.id]&&Date.now()-aiFail[it.id]<60000))return[];return aiCands(it).filter(o=>!aiCache[it.id+'-'+o.id]&&!aiCache[o.id+'-'+it.id])}
+async function runAI(it){const need=needAI(it);if(!need.length)return;
+const pack=o=>({id:o.id,title:o.title,desc:o.desc,cat:o.cat,place:o.place,date:o.date,photo:o.photo});
+try{const {data,error}=await sb.functions.invoke('match-items',{body:{item:pack(it),candidates:need.map(pack)}});
+if(error||!data||!data.results){aiFail[it.id]=Date.now();return}
+data.results.forEach(r=>{aiCache[it.id+'-'+r.id]={text:Math.max(0,Math.min(1,r.text/100)),photo:r.photo==null?null:Math.max(0,Math.min(1,r.photo/100)),reason:r.reason}})}
+catch(e){aiFail[it.id]=Date.now()}}
+function matchUI(it,ms,loading){const top=ms[0];
+let h='<div class="mapwrap">'+mapSVG({noclick:1,marks:[{place:it.place,type:it.type}].concat(ms.map(m=>({place:m.o.place,type:m.o.type}))),line:top?[it.place,top.o.place]:null})+'<div class="meta">On the map: '+esc(it.place)+(top&&top.o.place!==it.place?' to '+esc(top.o.place):'')+'</div></div>';
+if(loading)return h+'<div class="box">Checking matches with AI…</div>';
+if(ms.length)h+='<div class="box"><b>Possible matches</b>'+ms.map(m=>'<button class="match" onclick="showItem('+m.o.id+')"><span>'+esc(m.o.title)+'<span class="meta">'+esc(m.o.place)+', '+when(m.o.date)+'</span>'+brk(m.x)+(m.reason?'<span class="meta">AI: '+esc(m.reason)+'</span>':'')+'</span><span class="pct">'+m.total+'%</span></button>').join('')+'<p class="meta" style="margin:10px 0 0">'+(ms.some(m=>m.ai)?'Text and photo are scored by AI. ':sb?'AI could not be reached, so this is basic matching. ':'Basic matching (AI not connected). ')+'Score out of 100: text 40, photo 30, place 20 (distance on the campus map), date 10.</p></div>';
+return h}
+async function refine(it){if(it.status!=='open'||!needAI(it).length)return;
+const bx=$('mbox');if(bx)bx.innerHTML=matchUI(it,matchesFor(it),true);
+await runAI(it);
+if(curShow!==it.id||!$('mbox'))return;
+$('mbox').innerHTML=matchUI(it,matchesFor(it),false)}
 const pc=v=>Math.round(v*100)+'%';
 const brk=x=>'<span class="meta">Text '+pc(x.text)+' · Photo '+(x.photo==null?'n/a':pc(x.photo))+' · Place '+pc(x.place)+' · Date '+pc(x.date)+'</span>';
 /* ---- Photo: resize for storage and build a colour fingerprint (4x4x4 RGB histogram) ---- */
@@ -61,10 +107,11 @@ curPhoto={url,sig:h.map(v=>+(v/1024).toFixed(4))};$('pv').innerHTML=pvImg(url)};
 function render(){
 const open=items.filter(i=>i.status==='open');
 $('stats').innerHTML='<span><b>'+open.filter(i=>i.type==='lost').length+'</b>items lost</span><span><b>'+open.filter(i=>i.type==='found').length+'</b>items found</span><span><b>'+items.filter(i=>i.status==='resolved').length+'</b>reunited</span>';
-$('chips').innerHTML=['all'].concat(CATS).map(c=>'<button class="chip" aria-pressed="'+(f.cat===c)+'" onclick="f.cat=\''+c.replace(/'/g,"\\'")+'\';render()">'+(c==='all'?'All categories':esc(c))+'</button>').join('');
+$('chips').innerHTML=['all'].concat(CATS).map(c=>'<button class="chip" aria-pressed="'+(f.cat===c)+'" onclick="f.cat=\''+c.replace(/'/g,"\\'")+'\';render()">'+(c==='all'?'All categories':esc(c))+'</button>').join('')+(f.place?'<button class="chip" aria-pressed="true" onclick="f.place=\'\';render()">Place: '+esc(f.place)+' ✕</button>':'');
+$('map').innerHTML=mapSVG({counts:placeCounts(),sel:f.place});
 $('mineBtn').setAttribute('aria-pressed',f.mine);
 const q=f.q.trim().toLowerCase();
-const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.mine||mine.includes(i.id))&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id);
+const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.mine||mine.includes(i.id))&&(!f.place||i.place===f.place)&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id);
 $('grid').innerHTML=list.length?list.map(i=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>').join(''):'<div class="empty" style="grid-column:1/-1">'+(f.mine?'You haven’t posted any reports yet. Report an item and it will show up here.':'Nothing matches these filters. Try another category, or report the item so others can find it.')+'</div>'}
 function toggleMine(){f.mine=!f.mine;render()}
 function openM(h){$('sheet').innerHTML=h;$('ov').classList.add('on')}
@@ -77,7 +124,8 @@ const v=keep||{};
 openM('<h2>Report an item</h2><div class="seg"><button class="'+(ft==='lost'?'on':'')+'" onclick="swap(\'lost\')">I lost it</button><button class="'+(ft==='found'?'on':'')+'" onclick="swap(\'found\')">I found it</button></div>'+
 '<div class="row"><div><label for="fT">What is it?</label><input id="fT" placeholder="e.g. Black wallet" value="'+esc(v.t)+'"></div>'+
 '<div><label for="fD">Details that help identify it</label><textarea id="fD" placeholder="Colour, brand, marks, what’s inside">'+esc(v.d)+'</textarea></div>'+
-'<div class="row two" style="margin:0"><div><label for="fC">Category</label><select id="fC">'+CATS.map(c=>'<option'+(v.c===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div><div><label for="fP">Place</label><select id="fP">'+PLACES.map(c=>'<option'+(v.p===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div></div>'+
+'<div class="row two" style="margin:0"><div><label for="fC">Category</label><select id="fC">'+CATS.map(c=>'<option'+(v.c===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div><div><label for="fP">Place</label><select id="fP" onchange="mapSet(this.value)">'+PLACES.map(c=>'<option'+(v.p===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div></div>'+
+'<div id="fmap" class="fmap">'+mapSVG({sel:v.p||PLACES[0]})+'<div class="meta">Tap a block on the map or use the Place list.</div></div>'+
 '<div><label for="fDt">Date</label><input id="fDt" type="date" max="'+day(0)+'" value="'+(v.dt||day(0))+'"></div>'+
 (ft==='found'?'<div><label for="fQ">Verification question</label><input id="fQ" placeholder="Something only the owner would know" value="'+esc(v.q)+'"></div>':'')+
 '<div><label for="fPh">Photo (optional, improves matching)</label><input id="fPh" type="file" accept="image/*" onchange="pickPhoto(this)"><div id="pv">'+(curPhoto?pvImg(curPhoto.url):'')+'</div></div>'+
@@ -92,15 +140,15 @@ if(ft==='found'&&!v.q.trim()){$('err').textContent='Add a verification question 
 const it={id:Date.now(),type:ft,title:v.t.trim(),desc:v.d.trim(),cat:v.c,place:v.p,date:v.dt||day(0),contact:v.co.trim(),q:v.q.trim(),status:'open',name:v.n.trim(),photo:curPhoto?curPhoto.url:null,sig:curPhoto?curPhoto.sig:null};
 items.push(it);mine.push(it.id);await dbInsert(it);render();
 const m=matchesFor(it);
-if(m.length){showItem(it.id,'posted')}else{closeM();toast('Report posted')}}
+if(m.length||sb){showItem(it.id,'posted')}else{closeM();toast('Report posted')}}
 function showItem(id,stage,ans){
 const it=items.find(i=>i.id===id);if(!it)return;
 const isMine=mine.includes(id),ms=it.status==='open'?matchesFor(it):[];
 let h='<div class="badge" style="color:var(--'+it.type+')">'+(it.status==='resolved'?'Reunited':it.type==='lost'?'Lost':'Found')+'</div><h2>'+esc(it.title)+'</h2><div class="meta">'+esc(it.place)+', '+when(it.date)+' · '+esc(it.cat)+'</div>';
-if(stage==='posted')h='<div class="box" style="margin:0 0 14px">Report posted. We found possible matches below.</div>'+h;
+if(stage==='posted')h='<div class="box" style="margin:0 0 14px">Report posted. Matches, if any, appear below.</div>'+h;
 if(it.photo)h+='<img class="thumb" src="'+it.photo+'" alt="Photo of '+esc(it.title)+'">';
 if(it.desc)h+='<p>'+esc(it.desc)+'</p>';
-if(ms.length)h+='<div class="box"><b>Possible matches</b>'+ms.map(m=>'<button class="match" onclick="showItem('+m.o.id+')"><span>'+esc(m.o.title)+'<span class="meta">'+esc(m.o.place)+', '+when(m.o.date)+'</span>'+brk(m.x)+'</span><span class="pct">'+m.total+'%</span></button>').join('')+'<p class="meta" style="margin:10px 0 0">Score out of 100: text 40, photo 30, place 20, date 10. Signals that are missing, like a photo, are left out.</p></div>';
+h+='<div id="mbox">'+matchUI(it,ms,false)+'</div>';
 if(it.status==='open'&&!isMine){
 if(stage==='claim'){h+='<div class="box"><label for="aN">'+esc(it.q||'Describe the item')+'</label><input id="aN" placeholder="Your answer"><div class="err" id="err"></div><div class="actions" style="margin-top:6px"><button class="btn primary" onclick="verify('+id+')">Send answer</button></div></div>'}
 else if(stage==='revealed'){h+='<div class="box"><b>Contact details</b><p style="margin:6px 0 0">'+esc(it.name?it.name+', ':'')+esc(it.contact)+'</p><p class="meta" style="margin:8px 0 0">Your answer: “'+esc(ans)+'”. Show it to the finder when you meet.</p></div>'}
@@ -108,7 +156,7 @@ else if(it.type==='found'){h+='<div class="actions"><button class="btn primary" 
 else{h+='<div class="actions"><button class="btn primary" onclick="showItem('+id+',\'revealed\',\'\')">I found this</button></div>'}}
 if(it.status==='open'&&isMine)h+='<div class="actions"><button class="btn primary" onclick="resolve('+id+')">Mark as reunited</button><button class="btn" onclick="removeIt('+id+')">Delete report</button></div>';
 h+='<div class="actions"><button class="btn" onclick="closeM()">Close</button></div>';
-openM(h)}
+openM(h);curShow=id;refine(it)}
 function verify(id){const a=$('aN').value.trim();if(!a){$('err').textContent='Type your answer first.';return}dbClaim(id,a);showItem(id,'revealed',a)}
 function resolve(id){const i=items.find(x=>x.id===id);i.status='resolved';dbUpdate(id,{status:'resolved'});render();closeM();toast('Marked as reunited')}
 function removeIt(id){items=items.filter(x=>x.id!==id);mine=mine.filter(x=>x!==id);dbDelete(id);render();closeM();toast('Report deleted')}
