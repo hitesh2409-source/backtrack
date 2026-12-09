@@ -57,3 +57,16 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
 .toast.on{display:block}
 .thumb{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:8px 0}
 .match .meta{display:block}
+.mapsec{margin:26px 0 8px}
+.mapsec h2{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+svg.map{width:100%;height:auto;display:block;margin-top:10px;background:var(--soft);border-radius:16px}
+.mp-r line{stroke:var(--line);stroke-width:6}
+.mp-b{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.mp-g{cursor:pointer}
+.mp-g:hover .mp-b{stroke:var(--tag);stroke-width:2.5}
+.mp-b.sel{stroke:var(--tag);stroke-width:3.5;fill:var(--soft)}
+.mp-t{font-size:11px;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.mp-n{font-size:11px;font-weight:700;fill:#fff;stroke:#14232F;stroke-width:3px;paint-order:stroke;text-anchor:middle}
+.mp-l{stroke:var(--ink);stroke-width:3;stroke-dasharray:7 6;pointer-events:none}
+.mapwrap svg.map{margin-bottom:6px}
+.fmap svg.map{max-height:260px}
