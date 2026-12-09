@@ -18,6 +18,7 @@
 <div class="cta"><button class="btn primary" onclick="openForm('lost')">I lost something</button><button class="btn" onclick="openForm('found')">I found something</button></div>
 <div class="stats" id="stats"></div>
 </section>
+<section class="mapsec"><h2>Campus map</h2><p class="meta">Tap a block to see what was reported there. Red = lost, green = found.</p><div id="map"></div></section>
 <div class="bar"><input id="q" type="search" placeholder="Search items, places, details" aria-label="Search" oninput="f.q=this.value;render()">
 <select id="tf" aria-label="Report type" style="flex:0 0 150px;width:auto" onchange="f.type=this.value;render()"><option value="all">Lost and found</option><option value="lost">Lost only</option><option value="found">Found only</option></select></div>
 <div class="chips" id="chips"></div>
