@@ -175,7 +175,8 @@ if((e&&e.status===429)||/rate limit|too many|security purposes/i.test(m))return 
 if(/provider|not enabled|unsupported|sms/i.test(m)&&!verifying)return 'Phone sign-in is not switched on for this project yet. Use email for now.';
 if(verifying&&/expired|invalid/i.test(m))return 'That code is wrong or has expired. Check it or ask for a new one.';
 return m||'Something went wrong. Try again.'}
-function showAuth(){$('app').hidden=true;$('auth').hidden=false;authStep('start')}
+function openAuth(){closeM();$('app').hidden=true;$('auth').hidden=false;authStep('start')}
+function skipAuth(){$('auth').hidden=true;$('app').hidden=false}
 function setAm(m){am=m;authStep('start')}
 function authStep(s){clearInterval(rsTimer);
 let h='<div class="logo"><i></i>BackTrack</div>';
@@ -185,7 +186,7 @@ h+='<h1 class="ah">Sign in to BackTrack</h1><p class="sub">Use your email or pho
 '<div class="seg"><button class="'+(em?'on':'')+'" onclick="setAm(\'email\')">Email</button><button class="'+(em?'':'on')+'" onclick="setAm(\'phone\')">Phone</button></div>'+
 (em?'<label for="aId">Email address</label><input id="aId" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"'+enter_+'sendCode()">'
 :'<label for="aId">Mobile number</label><div class="phonerow"><span class="cc">+91</span><input id="aId" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="10-digit number"'+enter_+'sendCode()"></div>')+
-'<div class="err" id="aErr"></div><button class="btn primary" id="aBtn" onclick="sendCode()">Send code</button>'}
+'<div class="err" id="aErr"></div><button class="btn primary" id="aBtn" onclick="sendCode()">Send code</button><button class="btn link" onclick="skipAuth()">Continue without signing in</button><p class="meta" style="margin:10px 0 0">Signing in is optional. Without it you can still browse, report and claim items, but you will not get alerts about newly lost items.</p>'}
 else if(s==='code'){
 h+='<h1 class="ah">Enter your code</h1><p class="sub">We sent a 6-digit code to <b>'+esc(pend.show)+'</b>. It can take a minute to arrive.</p>'+
 '<label for="aCode">6-digit code</label><input id="aCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"'+enter_+'verifyCode()">'+
@@ -195,7 +196,7 @@ else{const viaMail=!!(me&&me.email);
 h+='<h1 class="ah">One last thing</h1><p class="sub">Your name appears on the reports you post, so people know who to ask for.</p>'+
 '<label for="aName">Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Riya Sharma"'+enter_+'saveProfile()">'+
 '<label for="aX">'+(viaMail?'Phone number (optional)':'Email address (optional)')+'</label><input id="aX" '+(viaMail?'type="tel" inputmode="numeric" placeholder="10-digit number"':'type="email" placeholder="you@example.com"')+enter_+'saveProfile()">'+
-'<div class="err" id="aErr"></div><button class="btn primary" onclick="saveProfile()">Continue</button>'}
+'<div class="err" id="aErr"></div><button class="btn primary" onclick="saveProfile()">Continue</button><button class="btn link" onclick="startApp()">Skip for now</button>'}
 $('authcard').innerHTML=h;
 if(s==='code'){tickRs();rsTimer=setInterval(tickRs,1000)}
 const fi=$('aId')||$('aCode')||$('aName');if(fi)fi.focus()}
@@ -232,20 +233,20 @@ const {error}=await sb.from('profiles').update(patch).eq('id',me.id);
 if(error){authErr('Could not save. Try again.');return}
 profile={...profile,...patch};await startApp()}
 async function startApp(){$('auth').hidden=true;$('app').hidden=false;
-$('bellBtn').hidden=$('acctBtn').hidden=!sb;
+$('bellBtn').hidden=$('acctBtn').hidden=!(sb&&me);$('loginBtn').hidden=!(sb&&!me);
 await load();render();
-if(sb){await loadNotifs();subscribe()}}
+if(sb&&me){await loadNotifs();subscribe()}}
 async function logout(){closeM();await sb.auth.signOut()}
 function signedOut(){me=null;profile=null;notifs=[];items=[];mine=[];
 if(chan){sb.removeChannel(chan);chan=null}
 try{localStorage.removeItem(KEY)}catch(e){}
-document.title='BackTrack: Campus Lost & Found';closeM();showAuth()}
+document.title='BackTrack: Campus Lost & Found';closeM();startApp()}
 async function boot(){
 if(!(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)){await startApp();return}
 sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(signedOut,0)});
 const {data}=await sb.auth.getSession();
-if(data&&data.session)await enter(data.session.user);else showAuth()}
+if(data&&data.session)await enter(data.session.user);else await startApp()}
 /* ---- Alerts: every new LOST report creates a row in "notifications" for every other user (database trigger). Realtime delivers it live. ---- */
 async function loadNotifs(){const {data}=await sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(40);notifs=data||[];bell()}
 function bell(){const u=notifs.filter(n=>!n.read).length,b=$('bellN');b.hidden=!u;b.textContent=u>9?'9+':u;document.title=(u?'('+u+') ':'')+'BackTrack: Campus Lost & Found'}
