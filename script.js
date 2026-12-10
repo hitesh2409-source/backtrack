@@ -45,17 +45,17 @@ let sb=null;
 function localGet(){try{const a=localStorage.getItem(KEY);if(a)return JSON.parse(a)}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items,mine}))}catch(e){}}
 const toRow=i=>({id:i.id,type:i.type,title:i.title,description:i.desc,category:i.cat,place:i.place,event_date:i.date,contact:i.contact,reporter_name:i.name,verify_question:i.q,photo_url:i.photo,photo_sig:i.sig,status:i.status});
-const fromRow=r=>({id:Number(r.id),type:r.type,title:r.title,desc:r.description,cat:r.category,place:r.place,date:r.event_date,contact:r.contact,name:r.reporter_name,q:r.verify_question,photo:r.photo_url,sig:r.photo_sig,status:r.status});
+const fromRow=r=>({id:Number(r.id),type:r.type,title:r.title,desc:r.description,cat:r.category,place:r.place,date:r.event_date,contact:r.contact,name:r.reporter_name,q:r.verify_question,photo:r.photo_url,sig:r.photo_sig,status:r.status,owner:r.owner_id});
+async function fetchItems(){if(!sb)return false;
+const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false});
+if(error)return false;items=data.map(fromRow);return true}
 async function load(){
 const o=localGet();mine=o?o.mine:[];
-if(SUPABASE_URL&&SUPABASE_KEY&&window.supabase){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false});
-if(!error){items=data.map(fromRow);return}
-toast('Could not reach Supabase, showing data saved on this device')}
+if(sb){if(await fetchItems())return;toast('Could not reach Supabase, showing data saved on this device')}
 items=o?o.items:seed()}
 async function dbInsert(it){save();if(sb){const {error}=await sb.from('reports').insert(toRow(it));if(error)toast('Saved on this device only')}}
-async function dbUpdate(id,patch){save();if(sb)await sb.from('reports').update(patch).eq('id',id)}
-async function dbDelete(id){save();if(sb)await sb.from('reports').delete().eq('id',id)}
+async function dbUpdate(id,patch){save();if(sb){const {error}=await sb.from('reports').update(patch).eq('id',id);if(error)toast('Could not update on the server')}}
+async function dbDelete(id){save();if(sb){const {error}=await sb.from('reports').delete().eq('id',id);if(error)toast('Could not delete on the server')}}
 async function dbClaim(id,answer){if(sb)await sb.from('claims').insert({report_id:id,answer})}
 function when(d){const n=Math.round((new Date(day(0))-new Date(d))/864e5);return n<=0?'Today':n===1?'Yesterday':n+' days ago'}
 /* ---- Match score out of 100: text 40, photo 30, place 20, date 10. Missing signals (e.g. no photo) are left out and the rest rescaled. ---- */
@@ -111,11 +111,12 @@ $('chips').innerHTML=['all'].concat(CATS).map(c=>'<button class="chip" aria-pres
 $('map').innerHTML=mapSVG({counts:placeCounts(),sel:f.place});
 $('mineBtn').setAttribute('aria-pressed',f.mine);
 const q=f.q.trim().toLowerCase();
-const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.mine||mine.includes(i.id))&&(!f.place||i.place===f.place)&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id);
+const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.mine||own(i))&&(!f.place||i.place===f.place)&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id);
 $('grid').innerHTML=list.length?list.map(i=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>').join(''):'<div class="empty" style="grid-column:1/-1">'+(f.mine?'You haven’t posted any reports yet. Report an item and it will show up here.':'Nothing matches these filters. Try another category, or report the item so others can find it.')+'</div>'}
 function toggleMine(){f.mine=!f.mine;render()}
-function openM(h){$('sheet').innerHTML=h;$('ov').classList.add('on')}
-function closeM(){$('ov').classList.remove('on')}
+let nOpen=false;
+function openM(h){nOpen=false;$('sheet').innerHTML=h;$('ov').classList.add('on')}
+function closeM(){nOpen=false;$('ov').classList.remove('on')}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2400)}
 let ft='lost';
 function openForm(t){ft=t;curPhoto=null;formUI()}
@@ -129,7 +130,7 @@ openM('<h2>Report an item</h2><div class="seg"><button class="'+(ft==='lost'?'on
 '<div><label for="fDt">Date</label><input id="fDt" type="date" max="'+day(0)+'" value="'+(v.dt||day(0))+'"></div>'+
 (ft==='found'?'<div><label for="fQ">Verification question</label><input id="fQ" placeholder="Something only the owner would know" value="'+esc(v.q)+'"></div>':'')+
 '<div><label for="fPh">Photo (optional, improves matching)</label><input id="fPh" type="file" accept="image/*" onchange="pickPhoto(this)"><div id="pv">'+(curPhoto?pvImg(curPhoto.url):'')+'</div></div>'+
-'<div class="row two" style="margin:0"><div><label for="fN">Your name</label><input id="fN" value="'+esc(v.n)+'"></div><div><label for="fCo">Phone or pickup spot</label><input id="fCo" value="'+esc(v.co)+'"></div></div></div>'+
+'<div class="row two" style="margin:0"><div><label for="fN">Your name</label><input id="fN" value="'+esc(v.n==null?(profile&&profile.full_name)||'':v.n)+'"></div><div><label for="fCo">Phone or pickup spot</label><input id="fCo" value="'+esc(v.co==null?defContact():v.co)+'"></div></div></div>'+
 '<div class="err" id="err"></div><div class="actions"><button class="btn primary" onclick="submitForm()">Post report</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
 function vals(){const g=id=>$(id)?$(id).value:'';return{t:g('fT'),d:g('fD'),c:g('fC'),p:g('fP'),dt:g('fDt'),q:g('fQ'),co:g('fCo'),n:g('fN')}}
 function swap(t){const v=vals();ft=t;formUI(v)}
@@ -137,13 +138,13 @@ async function submitForm(){const v=vals();
 if(!v.t.trim()){$('err').textContent='Add a short name for the item.';return}
 if(!v.co.trim()){$('err').textContent='Add a way for people to reach you.';return}
 if(ft==='found'&&!v.q.trim()){$('err').textContent='Add a verification question so only the real owner can claim it.';return}
-const it={id:Date.now(),type:ft,title:v.t.trim(),desc:v.d.trim(),cat:v.c,place:v.p,date:v.dt||day(0),contact:v.co.trim(),q:v.q.trim(),status:'open',name:v.n.trim(),photo:curPhoto?curPhoto.url:null,sig:curPhoto?curPhoto.sig:null};
+const it={id:Date.now(),type:ft,title:v.t.trim(),desc:v.d.trim(),cat:v.c,place:v.p,date:v.dt||day(0),contact:v.co.trim(),q:v.q.trim(),status:'open',name:v.n.trim(),photo:curPhoto?curPhoto.url:null,sig:curPhoto?curPhoto.sig:null,owner:me?me.id:null};
 items.push(it);mine.push(it.id);await dbInsert(it);render();
 const m=matchesFor(it);
 if(m.length||sb){showItem(it.id,'posted')}else{closeM();toast('Report posted')}}
 function showItem(id,stage,ans){
 const it=items.find(i=>i.id===id);if(!it)return;
-const isMine=mine.includes(id),ms=it.status==='open'?matchesFor(it):[];
+const isMine=own(it),ms=it.status==='open'?matchesFor(it):[];
 let h='<div class="badge" style="color:var(--'+it.type+')">'+(it.status==='resolved'?'Reunited':it.type==='lost'?'Lost':'Found')+'</div><h2>'+esc(it.title)+'</h2><div class="meta">'+esc(it.place)+', '+when(it.date)+' · '+esc(it.cat)+'</div>';
 if(stage==='posted')h='<div class="box" style="margin:0 0 14px">Report posted. Matches, if any, appear below.</div>'+h;
 if(it.photo)h+='<img class="thumb" src="'+it.photo+'" alt="Photo of '+esc(it.title)+'">';
@@ -161,4 +162,118 @@ function verify(id){const a=$('aN').value.trim();if(!a){$('err').textContent='Ty
 function resolve(id){const i=items.find(x=>x.id===id);i.status='resolved';dbUpdate(id,{status:'resolved'});render();closeM();toast('Marked as reunited')}
 function removeIt(id){items=items.filter(x=>x.id!==id);mine=mine.filter(x=>x!==id);dbDelete(id);render();closeM();toast('Report deleted')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
-load().then(render);
+/* ---- Login: Supabase Auth, one-time code sent to email or phone ---- */
+let me=null,profile=null,am='email',pend=null,resendAt=0,rsTimer=null,chan=null,notifs=[],rt=null;
+const own=i=>i.owner?(!!me&&i.owner===me.id):mine.includes(i.id);
+const phoneShow=p=>p?(/^\+/.test(p)?p:'+'+p):'';
+const okMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+function normPhone(v){const d=String(v).replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'');return /^[6-9]\d{9}$/.test(d)?'+91'+d:null}
+function defContact(){if(!me)return '';return phoneShow((profile&&profile.phone)||me.phone)||(profile&&profile.email)||me.email||''}
+function authErr(m){const e=$('aErr');if(e)e.textContent=m}
+function niceErr(e,verifying){const m=String((e&&e.message)||'');
+if((e&&e.status===429)||/rate limit|too many|security purposes/i.test(m))return 'Too many tries. Wait a minute, then ask for a new code.';
+if(/provider|not enabled|unsupported|sms/i.test(m)&&!verifying)return 'Phone sign-in is not switched on for this project yet. Use email for now.';
+if(verifying&&/expired|invalid/i.test(m))return 'That code is wrong or has expired. Check it or ask for a new one.';
+return m||'Something went wrong. Try again.'}
+function showAuth(){$('app').hidden=true;$('auth').hidden=false;authStep('start')}
+function setAm(m){am=m;authStep('start')}
+function authStep(s){clearInterval(rsTimer);
+let h='<div class="logo"><i></i>BackTrack</div>';
+const enter_=" onkeydown=\"if(event.key==='Enter')";
+if(s==='start'){const em=am==='email';
+h+='<h1 class="ah">Sign in to BackTrack</h1><p class="sub">Use your email or phone number. We send a 6-digit code, so there is no password to remember. Once you are in, you get an alert whenever something is reported lost on campus.</p>'+
+'<div class="seg"><button class="'+(em?'on':'')+'" onclick="setAm(\'email\')">Email</button><button class="'+(em?'':'on')+'" onclick="setAm(\'phone\')">Phone</button></div>'+
+(em?'<label for="aId">Email address</label><input id="aId" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"'+enter_+'sendCode()">'
+:'<label for="aId">Mobile number</label><div class="phonerow"><span class="cc">+91</span><input id="aId" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="10-digit number"'+enter_+'sendCode()"></div>')+
+'<div class="err" id="aErr"></div><button class="btn primary" id="aBtn" onclick="sendCode()">Send code</button>'}
+else if(s==='code'){
+h+='<h1 class="ah">Enter your code</h1><p class="sub">We sent a 6-digit code to <b>'+esc(pend.show)+'</b>. It can take a minute to arrive.</p>'+
+'<label for="aCode">6-digit code</label><input id="aCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"'+enter_+'verifyCode()">'+
+'<div class="err" id="aErr"></div><button class="btn primary" id="aBtn" onclick="verifyCode()">Verify and continue</button>'+
+'<div class="actions"><button class="btn link" id="rs" onclick="sendTo(pend,true)"></button><button class="btn link" onclick="authStep(\'start\')">Use a different '+(pend.kind==='email'?'email':'number')+'</button></div>'}
+else{const viaMail=!!(me&&me.email);
+h+='<h1 class="ah">One last thing</h1><p class="sub">Your name appears on the reports you post, so people know who to ask for.</p>'+
+'<label for="aName">Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Riya Sharma"'+enter_+'saveProfile()">'+
+'<label for="aX">'+(viaMail?'Phone number (optional)':'Email address (optional)')+'</label><input id="aX" '+(viaMail?'type="tel" inputmode="numeric" placeholder="10-digit number"':'type="email" placeholder="you@example.com"')+enter_+'saveProfile()">'+
+'<div class="err" id="aErr"></div><button class="btn primary" onclick="saveProfile()">Continue</button>'}
+$('authcard').innerHTML=h;
+if(s==='code'){tickRs();rsTimer=setInterval(tickRs,1000)}
+const fi=$('aId')||$('aCode')||$('aName');if(fi)fi.focus()}
+function tickRs(){const b=$('rs');if(!b){clearInterval(rsTimer);return}const n=Math.ceil((resendAt-Date.now())/1000);b.disabled=n>0;b.textContent=n>0?'Resend code in '+n+'s':'Resend code'}
+async function sendCode(){const raw=($('aId').value||'').trim();let t;
+if(am==='email'){if(!okMail(raw)){authErr('Enter a valid email address.');return}t={kind:'email',val:raw.toLowerCase(),show:raw.toLowerCase()}}
+else{const p=normPhone(raw);if(!p){authErr('Enter a valid 10-digit mobile number.');return}t={kind:'phone',val:p,show:p}}
+pend=t;await sendTo(t)}
+async function sendTo(t,again){const b=$('aBtn');if(!again&&b){b.disabled=true;b.textContent='Sending…'}
+const {error}=await sb.auth.signInWithOtp(t.kind==='email'?{email:t.val,options:{shouldCreateUser:true}}:{phone:t.val,options:{shouldCreateUser:true}});
+if(error){if(again)toast(niceErr(error));else{if(b){b.disabled=false;b.textContent='Send code'}authErr(niceErr(error))}return}
+resendAt=Date.now()+30000;
+if(again){toast('New code sent');tickRs()}else authStep('code')}
+async function verifyCode(){const c=($('aCode').value||'').replace(/\D/g,'');
+if(c.length!==6){authErr('Enter the 6-digit code.');return}
+const b=$('aBtn');b.disabled=true;b.textContent='Checking…';
+const {data,error}=await sb.auth.verifyOtp(pend.kind==='email'?{email:pend.val,token:c,type:'email'}:{phone:pend.val,token:c,type:'sms'});
+if(error||!data||!data.user){b.disabled=false;b.textContent='Verify and continue';authErr(niceErr(error,true));return}
+await enter(data.user)}
+async function enter(user){me=user;
+const r=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+if(r.error&&/jwt/i.test(r.error.message)){await sb.auth.signOut();return}
+let d=r.data;
+if(!d){const u=await sb.from('profiles').upsert({id:user.id,email:user.email||null,phone:user.phone?phoneShow(user.phone):null}).select().maybeSingle();d=u.data}
+profile=d||{id:user.id};
+if(!profile.full_name){$('app').hidden=true;$('auth').hidden=false;authStep('profile');return}
+sb.from('profiles').update({last_login:new Date().toISOString()}).eq('id',user.id).then(()=>{});
+await startApp()}
+async function saveProfile(){const n=($('aName').value||'').trim();if(n.length<2){authErr('Enter your name.');return}
+const x=($('aX').value||'').trim(),patch={full_name:n};
+if(x){if(me.email){const p=normPhone(x);if(!p){authErr('Enter a valid 10-digit number, or leave it empty.');return}patch.phone=p}
+else{if(!okMail(x)){authErr('Enter a valid email, or leave it empty.');return}patch.email=x.toLowerCase()}}
+const {error}=await sb.from('profiles').update(patch).eq('id',me.id);
+if(error){authErr('Could not save. Try again.');return}
+profile={...profile,...patch};await startApp()}
+async function startApp(){$('auth').hidden=true;$('app').hidden=false;
+$('bellBtn').hidden=$('acctBtn').hidden=!sb;
+await load();render();
+if(sb){await loadNotifs();subscribe()}}
+async function logout(){closeM();await sb.auth.signOut()}
+function signedOut(){me=null;profile=null;notifs=[];items=[];mine=[];
+if(chan){sb.removeChannel(chan);chan=null}
+try{localStorage.removeItem(KEY)}catch(e){}
+document.title='BackTrack: Campus Lost & Found';closeM();showAuth()}
+async function boot(){
+if(!(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)){await startApp();return}
+sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(signedOut,0)});
+const {data}=await sb.auth.getSession();
+if(data&&data.session)await enter(data.session.user);else showAuth()}
+/* ---- Alerts: every new LOST report creates a row in "notifications" for every other user (database trigger). Realtime delivers it live. ---- */
+async function loadNotifs(){const {data}=await sb.from('notifications').select('*').order('created_at',{ascending:false}).limit(40);notifs=data||[];bell()}
+function bell(){const u=notifs.filter(n=>!n.read).length,b=$('bellN');b.hidden=!u;b.textContent=u>9?'9+':u;document.title=(u?'('+u+') ':'')+'BackTrack: Campus Lost & Found'}
+function subscribe(){if(chan)return;
+chan=sb.channel('bt-'+me.id)
+.on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+me.id},p=>onNotif(p.new))
+.on('postgres_changes',{event:'*',schema:'public',table:'reports'},softRefresh)
+.subscribe()}
+function softRefresh(){clearTimeout(rt);rt=setTimeout(async()=>{if(await fetchItems())render()},400)}
+function onNotif(n){if(notifs.some(x=>x.id===n.id))return;notifs.unshift(n);bell();toast(n.title);
+if('Notification' in window&&Notification.permission==='granted'&&document.hidden){try{new Notification(n.title,{body:n.body,tag:'bt-'+n.id})}catch(e){}}
+if(nOpen)openNotifs()}
+function openNotifs(){
+let h='<h2>Alerts</h2><p class="meta">You get an alert whenever someone reports an item lost.</p>';
+if('Notification' in window){
+if(Notification.permission==='default')h+='<div class="box">Get a pop-up on this device while BackTrack is open in a browser tab.<div class="actions" style="margin-top:10px"><button class="btn primary" onclick="askPerm()">Turn on device alerts</button></div></div>';
+else if(Notification.permission==='denied')h+='<p class="meta">Device alerts are blocked. Allow notifications for this site in your browser settings to turn them on.</p>'}
+h+=notifs.length?notifs.map(n=>'<button class="nitem'+(n.read?'':' unread')+'" onclick="openNotif('+n.id+')"><b>'+esc(n.title)+'</b><span class="meta">'+esc(n.body)+'</span><span class="meta">'+when(String(n.created_at).slice(0,10))+'</span></button>').join(''):'<div class="empty" style="margin-top:14px">No alerts yet. New lost reports will show up here.</div>';
+h+='<div class="actions">'+(notifs.some(n=>!n.read)?'<button class="btn primary" onclick="readAll()">Mark all read</button>':'')+'<button class="btn" onclick="closeM()">Close</button></div>';
+openM(h);nOpen=true}
+async function askPerm(){try{await Notification.requestPermission()}catch(e){}openNotifs()}
+async function openNotif(id){const n=notifs.find(x=>x.id===id);if(!n)return;
+if(!n.read){n.read=true;bell();sb.from('notifications').update({read:true}).eq('id',id).then(()=>{})}
+const rid=Number(n.report_id);
+if(!items.some(i=>i.id===rid))await fetchItems();
+if(items.some(i=>i.id===rid))showItem(rid);else{toast('That report is no longer available');openNotifs()}}
+async function readAll(){notifs.forEach(n=>n.read=true);bell();await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false);openNotifs()}
+function openAcct(){const p=profile||{};
+const lines=[me.email||p.email,phoneShow(me.phone||p.phone)].filter(Boolean).map(x=>esc(x)).join('<br>');
+openM('<h2>Account</h2><p class="who">'+esc(p.full_name||'')+'</p><p class="meta">'+lines+'</p><div class="box">Alerts are on for every new lost report. Open the bell to read them or turn on device pop-ups.</div><div class="actions"><button class="btn primary" onclick="logout()">Sign out</button><button class="btn" onclick="closeM()">Close</button></div>')}
+boot();
