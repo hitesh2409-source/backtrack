@@ -70,3 +70,25 @@ svg.map{width:100%;height:auto;display:block;margin-top:10px;background:var(--so
 .mp-l{stroke:var(--ink);stroke-width:3;stroke-dasharray:7 6;pointer-events:none}
 .mapwrap svg.map{margin-bottom:6px}
 .fmap svg.map{max-height:260px}
+/* ---- Login, alerts, account ---- */
+[hidden]{display:none!important}
+.hbtns{display:flex;gap:8px;align-items:center}
+.bell{position:relative;display:inline-flex;align-items:center;padding:6px 11px}
+.dot{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--lost);color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center}
+.auth{display:flex;justify-content:center;padding:7vh 18px 40px}
+.authcard{width:100%;max-width:430px}
+.authcard .logo{margin-bottom:26px}
+.ah{font-size:clamp(28px,7vw,38px);line-height:1.05;letter-spacing:-.03em;font-weight:800;margin:0 0 12px;max-width:none}
+.authcard .sub{margin-bottom:20px}
+.authcard label{margin-top:14px}
+.authcard .seg{margin:0 0 6px}
+.authcard .btn{width:100%;margin-top:16px}
+.authcard .btn.link{border:0;width:auto;padding:8px 0;margin-top:6px;text-decoration:underline;font-weight:500;color:var(--muted)}
+.phonerow{display:flex;gap:8px}
+.cc{display:flex;align-items:center;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--soft);font-weight:600}
+.code{font-size:26px;letter-spacing:.35em;text-align:center;font-weight:600}
+.nitem{display:block;width:100%;text-align:left;background:var(--soft);border:0;border-left:5px solid var(--line);color:var(--ink);border-radius:6px 12px 12px 6px;padding:10px 12px;margin-top:8px}
+.nitem.unread{border-left-color:var(--lost);background:var(--card);outline:1.5px solid var(--line)}
+.nitem b{display:block}
+.who{font-weight:600;margin:4px 0 0}
+.nitem .meta{display:block}
