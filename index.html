@@ -10,9 +10,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
-<div class="auth" id="auth"><div class="authcard" id="authcard"><p class="meta">Loading…</p></div></div>
-<div class="wrap" id="app" hidden>
-<header><div class="logo"><i></i>BackTrack</div><div class="hbtns"><button class="chip" id="mineBtn" aria-pressed="false" onclick="toggleMine()">My reports</button><button class="chip bell" id="bellBtn" aria-label="Alerts" onclick="openNotifs()" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellN" hidden></span></button><button class="chip" id="acctBtn" onclick="openAcct()" hidden>Account</button></div></header>
+<div class="auth" id="auth" hidden><div class="authcard" id="authcard"><p class="meta">Loading…</p></div></div>
+<div class="wrap" id="app">
+<header><div class="logo"><i></i>BackTrack</div><div class="hbtns"><button class="chip" id="mineBtn" aria-pressed="false" onclick="toggleMine()">My reports</button><button class="chip bell" id="bellBtn" aria-label="Alerts" onclick="openNotifs()" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellN" hidden></span></button><button class="chip" id="acctBtn" onclick="openAcct()" hidden>Account</button><button class="chip" id="loginBtn" onclick="openAuth()" hidden>Sign in</button></div></header>
 <section class="hero">
 <h1>Lost something on campus?</h1>
 <p class="sub">Report it in a minute. BackTrack checks new reports against everything already posted and suggests matches, so items find their way back.</p>
