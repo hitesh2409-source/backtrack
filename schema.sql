@@ -96,7 +96,8 @@ create trigger on_lost_report
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.notify_new_lost() from public, anon, authenticated;
 
--- ============ 5. Row level security: only logged-in people can use the app ============
+-- ============ 5. Row level security: guests and logged-in people can both use the app ============
+-- Logging in is optional. Guests can browse, post and claim. Logging in adds alerts and ownership of your reports.
 alter table reports enable row level security;
 alter table claims enable row level security;
 alter table profiles enable row level security;
@@ -113,12 +114,14 @@ drop policy if exists "update own profile" on profiles;
 drop policy if exists "read own notifications" on notifications;
 drop policy if exists "update own notifications" on notifications;
 
-create policy "read reports"   on reports for select to authenticated using (true);
-create policy "add reports"    on reports for insert to authenticated with check (owner_id = auth.uid());
-create policy "update reports" on reports for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
-create policy "delete reports" on reports for delete to authenticated using (owner_id = auth.uid());
+create policy "read reports"   on reports for select to anon, authenticated using (true);
+-- guests post with no owner (owner_id stays empty); logged-in people post as themselves
+create policy "add reports"    on reports for insert to anon, authenticated with check (owner_id is null or owner_id = auth.uid());
+-- prototype rule: a report with an owner can only be changed by its owner; guest reports (no owner) stay editable by anyone, like before
+create policy "update reports" on reports for update to anon, authenticated using (owner_id is null or owner_id = auth.uid()) with check (owner_id is null or owner_id = auth.uid());
+create policy "delete reports" on reports for delete to anon, authenticated using (owner_id is null or owner_id = auth.uid());
 
-create policy "add claims"     on claims  for insert to authenticated with check (claimant_id = auth.uid());
+create policy "add claims"     on claims  for insert to anon, authenticated with check (claimant_id is null or claimant_id = auth.uid());
 
 create policy "read own profile"   on profiles for select to authenticated using (id = auth.uid());
 create policy "add own profile"    on profiles for insert to authenticated with check (id = auth.uid());
@@ -128,14 +131,11 @@ create policy "read own notifications"   on notifications for select to authenti
 create policy "update own notifications" on notifications for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ============ 6. Grants (required since Oct 2026: API roles need explicit access) ============
--- The anon role (not logged in) gets nothing: reports and contact details are only visible after login.
-revoke all on table public.reports, public.claims from anon;
-revoke all on sequence public.claims_id_seq from anon;
-
+-- Guests (anon) can use reports and claims. Profiles and notifications are for logged-in people only.
 grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on table public.reports to authenticated;
-grant insert on table public.claims to authenticated;
-grant usage, select on sequence public.claims_id_seq to authenticated;
+grant select, insert, update, delete on table public.reports to anon, authenticated;
+grant insert on table public.claims to anon, authenticated;
+grant usage, select on sequence public.claims_id_seq to anon, authenticated;
 grant select, insert, update on table public.profiles to authenticated;
 grant select on table public.notifications to authenticated;
 grant update (read) on table public.notifications to authenticated;
