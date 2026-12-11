@@ -44,8 +44,8 @@ const SUPABASE_URL='https://lkbkhdzxbdrvpcwjjeqw.supabase.co',SUPABASE_KEY='sb_p
 let sb=null;
 function localGet(){try{const a=localStorage.getItem(KEY);if(a)return JSON.parse(a)}catch(e){}return null}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({items,mine}))}catch(e){}}
-const toRow=i=>({id:i.id,type:i.type,title:i.title,description:i.desc,category:i.cat,place:i.place,event_date:i.date,contact:i.contact,reporter_name:i.name,verify_question:i.q,photo_url:i.photo,photo_sig:i.sig,status:i.status});
-const fromRow=r=>({id:Number(r.id),type:r.type,title:r.title,desc:r.description,cat:r.category,place:r.place,date:r.event_date,contact:r.contact,name:r.reporter_name,q:r.verify_question,photo:r.photo_url,sig:r.photo_sig,status:r.status,owner:r.owner_id});
+/* Contact details are NOT part of the public report rows: they live in a private table and are only returned by the reveal_contact() database function to signed-in people. */
+const fromRow=r=>({id:Number(r.id),type:r.type,title:r.title,desc:r.description,cat:r.category,place:r.place,date:r.event_date,q:r.verify_question,photo:r.photo_url,sig:r.photo_sig,status:r.status,owner:r.owner_id});
 async function fetchItems(){if(!sb)return false;
 const {data,error}=await sb.from('reports').select('*').order('created_at',{ascending:false});
 if(error)return false;items=data.map(fromRow);return true}
@@ -53,10 +53,17 @@ async function load(){
 const o=localGet();mine=o?o.mine:[];
 if(sb){if(await fetchItems())return;toast('Could not reach Supabase, showing data saved on this device')}
 items=o?o.items:seed()}
-async function dbInsert(it){save();if(sb){const {error}=await sb.from('reports').insert(toRow(it));if(error)toast('Saved on this device only')}}
+async function dbInsert(it){save();if(sb){const {error}=await sb.rpc('post_report',{p_id:it.id,p_type:it.type,p_title:it.title,p_description:it.desc,p_category:it.cat,p_place:it.place,p_event_date:it.date,p_verify_question:it.q,p_photo_url:it.photo,p_photo_sig:it.sig,p_reporter_name:it.name,p_contact:it.contact});if(error)toast('Saved on this device only')}}
 async function dbUpdate(id,patch){save();if(sb){const {error}=await sb.from('reports').update(patch).eq('id',id);if(error)toast('Could not update on the server')}}
 async function dbDelete(id){save();if(sb){const {error}=await sb.from('reports').delete().eq('id',id);if(error)toast('Could not delete on the server')}}
-async function dbClaim(id,answer){if(sb)await sb.from('claims').insert({report_id:id,answer})}
+/* Asks the database for a report's contact details. Only signed-in people get an answer; every request is logged in "claims" and limited to 10 per hour. */
+async function reveal(id,ans){const it=items.find(i=>i.id===id);if(!it)return;
+if(!sb){showItem(id,'revealed',ans);return}
+if(!me){toast('Sign in to see contact details');return}
+const {data,error}=await sb.rpc('reveal_contact',{p_report_id:id,p_answer:ans});
+if(error){toast(/too_many/.test(error.message)?'Too many requests. Try again in an hour.':/not_found/.test(error.message)?'This report is no longer open':'Could not get contact details');return}
+const r=Array.isArray(data)?data[0]:data;if(r){it.name=r.r_name;it.contact=r.r_contact}
+showItem(id,'revealed',ans)}
 function when(d){const n=Math.round((new Date(day(0))-new Date(d))/864e5);return n<=0?'Today':n===1?'Yesterday':n+' days ago'}
 /* ---- Match score out of 100: text 40, photo 30, place 20, date 10. Missing signals (e.g. no photo) are left out and the rest rescaled. ---- */
 const W={text:40,photo:30,place:20,date:10};
@@ -130,7 +137,8 @@ openM('<h2>Report an item</h2><div class="seg"><button class="'+(ft==='lost'?'on
 '<div><label for="fDt">Date</label><input id="fDt" type="date" max="'+day(0)+'" value="'+(v.dt||day(0))+'"></div>'+
 (ft==='found'?'<div><label for="fQ">Verification question</label><input id="fQ" placeholder="Something only the owner would know" value="'+esc(v.q)+'"></div>':'')+
 '<div><label for="fPh">Photo (optional, improves matching)</label><input id="fPh" type="file" accept="image/*" onchange="pickPhoto(this)"><div id="pv">'+(curPhoto?pvImg(curPhoto.url):'')+'</div></div>'+
-'<div class="row two" style="margin:0"><div><label for="fN">Your name</label><input id="fN" value="'+esc(v.n==null?(profile&&profile.full_name)||'':v.n)+'"></div><div><label for="fCo">Phone or pickup spot</label><input id="fCo" value="'+esc(v.co==null?defContact():v.co)+'"></div></div></div>'+
+'<div class="row two" style="margin:0"><div><label for="fN">Your name</label><input id="fN" value="'+esc(v.n==null?(profile&&profile.full_name)||'':v.n)+'"></div><div><label for="fCo">Phone or pickup spot (private)</label><input id="fCo" value="'+esc(v.co==null?defContact():v.co)+'"></div></div></div>'+
+'<p class="meta" style="margin:0">Your name and contact are hidden from the public. Only signed-in people who claim this item can see them.</p>'+
 '<div class="err" id="err"></div><div class="actions"><button class="btn primary" onclick="submitForm()">Post report</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
 function vals(){const g=id=>$(id)?$(id).value:'';return{t:g('fT'),d:g('fD'),c:g('fC'),p:g('fP'),dt:g('fDt'),q:g('fQ'),co:g('fCo'),n:g('fN')}}
 function swap(t){const v=vals();ft=t;formUI(v)}
@@ -151,14 +159,15 @@ if(it.photo)h+='<img class="thumb" src="'+it.photo+'" alt="Photo of '+esc(it.tit
 if(it.desc)h+='<p>'+esc(it.desc)+'</p>';
 h+='<div id="mbox">'+matchUI(it,ms,false)+'</div>';
 if(it.status==='open'&&!isMine){
-if(stage==='claim'){h+='<div class="box"><label for="aN">'+esc(it.q||'Describe the item')+'</label><input id="aN" placeholder="Your answer"><div class="err" id="err"></div><div class="actions" style="margin-top:6px"><button class="btn primary" onclick="verify('+id+')">Send answer</button></div></div>'}
-else if(stage==='revealed'){h+='<div class="box"><b>Contact details</b><p style="margin:6px 0 0">'+esc(it.name?it.name+', ':'')+esc(it.contact)+'</p><p class="meta" style="margin:8px 0 0">Your answer: “'+esc(ans)+'”. Show it to the finder when you meet.</p></div>'}
+if(sb&&!me){h+='<div class="box"><b>Sign in to continue</b><p class="meta" style="margin:6px 0 0">Contact details are shared only with signed-in people, so phone numbers and emails stay private.</p><div class="actions" style="margin-top:10px"><button class="btn primary" onclick="openAuth()">Sign in</button></div></div>'}
+else if(stage==='claim'){h+='<div class="box"><label for="aN">'+esc(it.q||'Describe the item')+'</label><input id="aN" placeholder="Your answer"><div class="err" id="err"></div><div class="actions" style="margin-top:6px"><button class="btn primary" onclick="verify('+id+')">Send answer</button></div></div>'}
+else if(stage==='revealed'){h+='<div class="box"><b>Contact details</b><p style="margin:6px 0 0">'+esc(it.name?it.name+', ':'')+esc(it.contact)+'</p>'+(it.type==='found'?'<p class="meta" style="margin:8px 0 0">Your answer: “'+esc(ans)+'”. Show it to the finder when you meet.</p>':'')+'</div>'}
 else if(it.type==='found'){h+='<div class="actions"><button class="btn primary" onclick="showItem('+id+',\'claim\')">This is mine</button></div>'}
-else{h+='<div class="actions"><button class="btn primary" onclick="showItem('+id+',\'revealed\',\'\')">I found this</button></div>'}}
+else{h+='<div class="actions"><button class="btn primary" onclick="reveal('+id+',\'I found this\')">I found this</button></div>'}}
 if(it.status==='open'&&isMine)h+='<div class="actions"><button class="btn primary" onclick="resolve('+id+')">Mark as reunited</button><button class="btn" onclick="removeIt('+id+')">Delete report</button></div>';
 h+='<div class="actions"><button class="btn" onclick="closeM()">Close</button></div>';
 openM(h);curShow=id;refine(it)}
-function verify(id){const a=$('aN').value.trim();if(!a){$('err').textContent='Type your answer first.';return}dbClaim(id,a);showItem(id,'revealed',a)}
+function verify(id){const a=$('aN').value.trim();if(!a){$('err').textContent='Type your answer first.';return}reveal(id,a)}
 function resolve(id){const i=items.find(x=>x.id===id);i.status='resolved';dbUpdate(id,{status:'resolved'});render();closeM();toast('Marked as reunited')}
 function removeIt(id){items=items.filter(x=>x.id!==id);mine=mine.filter(x=>x!==id);dbDelete(id);render();closeM();toast('Report deleted')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
@@ -193,7 +202,7 @@ h+='<h1 class="ah">Enter your code</h1><p class="sub">We sent a 6-digit code to 
 '<div class="err" id="aErr"></div><button class="btn primary" id="aBtn" onclick="verifyCode()">Verify and continue</button>'+
 '<div class="actions"><button class="btn link" id="rs" onclick="sendTo(pend,true)"></button><button class="btn link" onclick="authStep(\'start\')">Use a different '+(pend.kind==='email'?'email':'number')+'</button></div>'}
 else{const viaMail=!!(me&&me.email);
-h+='<h1 class="ah">One last thing</h1><p class="sub">Your name appears on the reports you post, so people know who to ask for.</p>'+
+h+='<h1 class="ah">One last thing</h1><p class="sub">Your name is shown only to signed-in people who claim one of your reports, so they know who to ask for.</p>'+
 '<label for="aName">Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Riya Sharma"'+enter_+'saveProfile()">'+
 '<label for="aX">'+(viaMail?'Phone number (optional)':'Email address (optional)')+'</label><input id="aX" '+(viaMail?'type="tel" inputmode="numeric" placeholder="10-digit number"':'type="email" placeholder="you@example.com"')+enter_+'saveProfile()">'+
 '<div class="err" id="aErr"></div><button class="btn primary" onclick="saveProfile()">Continue</button><button class="btn link" onclick="startApp()">Skip for now</button>'}
