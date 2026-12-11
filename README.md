@@ -6,7 +6,7 @@ Files: index.html (page), style.css (styles), script.js (app logic, login, alert
 Keep the three web files in the same folder and open index.html (use Live Server so the login code works reliably).
 
 ## Database
-Run schema.sql once in Supabase > SQL Editor. It is safe to run again on the project you already have: it adds the new tables and columns and tightens the access rules without deleting data.
+Run schema.sql once in Supabase > SQL Editor. It is safe to run again on the project you already have: it adds the new tables, moves existing contact details into the private table and then removes the old public contact columns, and tightens the access rules.
 The project URL and publishable key are in script.js, line 43. Never put the sb_secret_ key in front-end code.
 
 ## Login (optional)
@@ -21,7 +21,14 @@ Dashboard setup, in order:
 5. Authentication > Emails > SMTP Settings: turn on custom SMTP (Resend, Brevo) before the demo, because the built-in sender allows very few emails per hour.
 6. Phone login (optional): Authentication > Sign In / Providers > Phone, then connect an SMS provider such as Twilio. Until then the Phone tab shows a message and Email works.
 
-Prototype limits: reports are readable by guests, so contact details are visible to anyone who opens the site. A report posted by a logged-in person can only be edited or deleted by that person; reports posted as a guest stay editable by anyone.
+## Privacy
+- Name and contact details are not stored in the public reports table. They sit in a private table (report_contacts) that the website cannot read directly. Nobody sees them in the page data, the network tab or the database API.
+- A contact is released only by the reveal_contact() database function: the person must be signed in, the report must be open, they get at most 10 requests per hour, and every request is logged in claims (who, which report, what they answered).
+- Guests can still browse and post reports, but must sign in to see anyone's contact. The contact a guest enters while posting stays private too.
+- Profiles (email, phone) and alerts can only be read by their own owner.
+- The website can no longer insert reports or claims directly, and can only change a report's status, so ownership of a report cannot be taken over from the browser.
+
+Remaining limits: the owner's account ID is visible on each report (a random ID, not an email or phone). Reports posted as a guest can still be marked reunited or deleted by anyone. Photos are public, so do not photograph ID cards or documents. The verification answer is shown to the finder in the claim log only; it is not checked automatically.
 
 ## Alerts
 When a LOST report is posted, a database trigger writes one row per registered person into notifications (everyone except the reporter). The page receives it live through Supabase Realtime: the bell shows a count, a toast appears, and, if the person allowed it, a device pop-up shows while the tab is in the background. Alerts missed while offline are waiting in the bell at next login.
