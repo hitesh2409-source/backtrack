@@ -2,6 +2,14 @@
 
 Files: index.html (page), style.css (styles), script.js (app logic, login, alerts, Supabase), schema.sql (database).
 
+## Menu
+The site is menu-driven. The top menu has Home, Browse, Campus map and My reports, plus "+ Report an item", Alerts (bell), Account and Sign in. Each item opens its own screen:
+- Home: welcome text, quick Lost/Found buttons, counts, and shortcut tiles.
+- Browse: search, lost/found filter, category chips and all reports.
+- Campus map: tap a block to list the reports from that place (with a shortcut to Browse).
+- My reports: everything you posted. Guest reports are remembered on this device only.
+On phones the menu folds into a "Menu" button. The address bar follows the screen (#browse, #map, #mine), so the Back button works.
+
 ## Run
 Keep the three web files in the same folder and open index.html (use Live Server so the login code works reliably).
 
