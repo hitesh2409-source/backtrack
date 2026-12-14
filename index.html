@@ -12,18 +12,60 @@
 <body>
 <div class="auth" id="auth" hidden><div class="authcard" id="authcard"><p class="meta">Loading…</p></div></div>
 <div class="wrap" id="app">
-<header><div class="logo"><i></i>BackTrack</div><div class="hbtns"><button class="chip" id="mineBtn" aria-pressed="false" onclick="toggleMine()">My reports</button><button class="chip bell" id="bellBtn" aria-label="Alerts" onclick="openNotifs()" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellN" hidden></span></button><button class="chip" id="acctBtn" onclick="openAcct()" hidden>Account</button><button class="chip" id="loginBtn" onclick="openAuth()" hidden>Sign in</button></div></header>
-<section class="hero">
+<header>
+<div class="logo"><i></i>BackTrack</div>
+<button class="chip menubtn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="menu" onclick="toggleMenu()">☰ Menu</button>
+<nav class="menu" id="menu" aria-label="Main menu">
+<div class="navl">
+<button class="chip" data-nav="home" onclick="go('home')">Home</button>
+<button class="chip" data-nav="browse" onclick="go('browse')">Browse</button>
+<button class="chip" data-nav="map" onclick="go('map')">Campus map</button>
+<button class="chip" data-nav="mine" onclick="go('mine')">My reports</button>
+</div>
+<div class="hbtns">
+<button class="chip rep" onclick="closeMenu();openForm('lost')">+ Report an item</button>
+<button class="chip bell" id="bellBtn" aria-label="Alerts" onclick="closeMenu();openNotifs()" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="dot" id="bellN" hidden></span></button>
+<button class="chip" id="acctBtn" onclick="closeMenu();openAcct()" hidden>Account</button>
+<button class="chip" id="loginBtn" onclick="closeMenu();openAuth()" hidden>Sign in</button>
+</div>
+</nav>
+</header>
+
+<main>
+<section class="view" id="v-home">
+<div class="hero">
 <h1>Lost something on campus?</h1>
 <p class="sub">Report it in a minute. BackTrack checks new reports against everything already posted and suggests matches, so items find their way back.</p>
 <div class="cta"><button class="btn primary" onclick="openForm('lost')">I lost something</button><button class="btn" onclick="openForm('found')">I found something</button></div>
 <div class="stats" id="stats"></div>
+</div>
+<div class="tiles">
+<button class="tile" onclick="go('browse')"><b>Browse reports</b><span class="meta" id="tBrowse">Search lost and found items</span></button>
+<button class="tile" onclick="go('map')"><b>Campus map</b><span class="meta">See where items were reported</span></button>
+<button class="tile" onclick="go('mine')"><b>My reports</b><span class="meta" id="tMine">Reports you post appear here</span></button>
+</div>
 </section>
-<section class="mapsec"><h2>Campus map</h2><p class="meta">Tap a block to see what was reported there. Red = lost, green = found.</p><div id="map"></div></section>
+
+<section class="view" id="v-browse" hidden>
+<h2 class="vh">Browse reports</h2>
 <div class="bar"><input id="q" type="search" placeholder="Search items, places, details" aria-label="Search" oninput="f.q=this.value;render()">
 <select id="tf" aria-label="Report type" style="flex:0 0 150px;width:auto" onchange="f.type=this.value;render()"><option value="all">Lost and found</option><option value="lost">Lost only</option><option value="found">Found only</option></select></div>
 <div class="chips" id="chips"></div>
 <div class="grid" id="grid"></div>
+</section>
+
+<section class="view" id="v-map" hidden>
+<h2 class="vh">Campus map</h2><p class="meta">Tap a block to see what was reported there. Red = lost, green = found.</p>
+<div id="mapbox"></div>
+<div id="mapinfo"></div>
+<div class="grid" id="mgrid"></div>
+</section>
+
+<section class="view" id="v-mine" hidden>
+<h2 class="vh">My reports</h2><p class="meta" id="myhint"></p>
+<div class="grid" id="mygrid" style="margin-top:14px"></div>
+</section>
+</main>
 </div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
