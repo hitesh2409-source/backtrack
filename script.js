@@ -23,10 +23,11 @@ if(o.line&&o.line[0]!==o.line[1]){const A=cor(o.line[0]),B=cor(o.line[1]);if(A&&
 (o.marks||[]).forEach((m,i)=>{const c=cor(m.place);if(c)s+='<circle cx="'+c[0]+'" cy="'+c[1]+'" r="'+(i?8:12)+'" fill="var(--'+m.type+')" stroke="#fff" stroke-width="2.5" pointer-events="none"/>'});
 return s+'</svg>'}
 function mapSet(n){const e=$('fmap');if(e)e.innerHTML=mapSVG({sel:n})}
-function mapClick(n){const s=$('fP');if(s&&$('ov').classList.contains('on')){s.value=n;mapSet(n)}else{f.place=f.place===n?'':n;render()}}
+function mapClick(n){const s=$('fP');if(s&&$('ov').classList.contains('on')){s.value=n;mapSet(n)}else{f.mp=f.mp===n?'':n;render()}}
 document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-blk]');if(g)mapClick(g.getAttribute('data-blk'))});
 const KEY='backtrack-v1';
-let items=[],mine=[],f={type:'all',cat:'all',q:'',mine:false,place:''};
+let items=[],mine=[],f={type:'all',cat:'all',q:'',place:'',mp:''};
+const VIEWS=['home','browse','map','mine'];let view='home';
 const day=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -111,16 +112,34 @@ const url=c.toDataURL('image/jpeg',.7);
 const t=document.createElement('canvas');t.width=t.height=32;const x=t.getContext('2d');x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data,h=new Array(64).fill(0);
 for(let i=0;i<d.length;i+=4)h[(d[i]>>6)*16+(d[i+1]>>6)*4+(d[i+2]>>6)]++;
 curPhoto={url,sig:h.map(v=>+(v/1024).toFixed(4))};$('pv').innerHTML=pvImg(url)};im.src=r.result};r.readAsDataURL(file)}
+const cardH=i=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>';
+const emptyH=t=>'<div class="empty" style="grid-column:1/-1">'+t+'</div>';
+const byNew=(a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id;
+/* ---- Menu: each menu item opens its own screen (Home, Browse, Campus map, My reports). The address bar follows (#browse etc.), so the browser Back button works. ---- */
+function go(v,push){if(!VIEWS.includes(v))v='home';view=v;
+VIEWS.forEach(x=>{const e=$('v-'+x);if(e)e.hidden=x!==v});
+document.querySelectorAll('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+closeMenu();if(push!==false&&location.hash.slice(1)!==v)location.hash=v;
+window.scrollTo(0,0);render()}
+function toggleMenu(){const o=$('menu').classList.toggle('open');$('menuBtn').setAttribute('aria-expanded',o)}
+function closeMenu(){$('menu').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)go(v,false)});
 function render(){
-const open=items.filter(i=>i.status==='open');
+const open=items.filter(i=>i.status==='open'),myN=items.filter(i=>own(i)).length;
 $('stats').innerHTML='<span><b>'+open.filter(i=>i.type==='lost').length+'</b>items lost</span><span><b>'+open.filter(i=>i.type==='found').length+'</b>items found</span><span><b>'+items.filter(i=>i.status==='resolved').length+'</b>reunited</span>';
+$('tBrowse').textContent=open.length+' open '+(open.length===1?'report':'reports')+' to search';
+$('tMine').textContent=myN?myN+(myN===1?' report':' reports')+' posted by you':'Reports you post appear here';
 $('chips').innerHTML=['all'].concat(CATS).map(c=>'<button class="chip" aria-pressed="'+(f.cat===c)+'" onclick="f.cat=\''+c.replace(/'/g,"\\'")+'\';render()">'+(c==='all'?'All categories':esc(c))+'</button>').join('')+(f.place?'<button class="chip" aria-pressed="true" onclick="f.place=\'\';render()">Place: '+esc(f.place)+' ✕</button>':'');
-$('map').innerHTML=mapSVG({counts:placeCounts(),sel:f.place});
-$('mineBtn').setAttribute('aria-pressed',f.mine);
+$('mapbox').innerHTML=mapSVG({counts:placeCounts(),sel:f.mp});
+const at=f.mp?items.filter(i=>i.place===f.mp).sort(byNew):[];
+$('mapinfo').innerHTML=f.mp?'<div class="box"><b>'+esc(f.mp)+'</b><div class="meta">'+(at.length?at.length+(at.length===1?' report':' reports')+' here':'Nothing reported here yet')+'</div>'+(at.length?'<div class="actions" style="margin-top:10px"><button class="btn" onclick="f.place=f.mp;f.mp=\'\';go(\'browse\')">See these in Browse</button></div>':'')+'</div>':'';
+$('mgrid').innerHTML=at.map(cardH).join('');
 const q=f.q.trim().toLowerCase();
-const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.mine||own(i))&&(!f.place||i.place===f.place)&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort((a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id);
-$('grid').innerHTML=list.length?list.map(i=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>').join(''):'<div class="empty" style="grid-column:1/-1">'+(f.mine?'You haven’t posted any reports yet. Report an item and it will show up here.':'Nothing matches these filters. Try another category, or report the item so others can find it.')+'</div>'}
-function toggleMine(){f.mine=!f.mine;render()}
+const list=items.filter(i=>(f.type==='all'||i.type===f.type)&&(f.cat==='all'||i.cat===f.cat)&&(!f.place||i.place===f.place)&&(!q||(i.title+' '+i.desc+' '+i.place+' '+i.cat).toLowerCase().includes(q))).sort(byNew);
+$('grid').innerHTML=list.length?list.map(cardH).join(''):emptyH('Nothing matches these filters. Try another category, or report the item so others can find it.');
+const my=items.filter(i=>own(i)).sort(byNew);
+$('myhint').textContent=sb&&!me?'You are not signed in. Reports you post as a guest are remembered on this device only. Sign in to keep them with your account.':'Reports you posted, with any possible matches inside each one.';
+$('mygrid').innerHTML=my.length?my.map(cardH).join(''):emptyH('You haven’t posted any reports yet. Use “Report an item” and it will show up here.')}
 let nOpen=false;
 function openM(h){nOpen=false;$('sheet').innerHTML=h;$('ov').classList.add('on')}
 function closeM(){nOpen=false;$('ov').classList.remove('on')}
@@ -170,7 +189,7 @@ openM(h);curShow=id;refine(it)}
 function verify(id){const a=$('aN').value.trim();if(!a){$('err').textContent='Type your answer first.';return}reveal(id,a)}
 function resolve(id){const i=items.find(x=>x.id===id);i.status='resolved';dbUpdate(id,{status:'resolved'});render();closeM();toast('Marked as reunited')}
 function removeIt(id){items=items.filter(x=>x.id!==id);mine=mine.filter(x=>x!==id);dbDelete(id);render();closeM();toast('Report deleted')}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();closeMenu()}});
 /* ---- Login: Supabase Auth, one-time code sent to email or phone ---- */
 let me=null,profile=null,am='email',pend=null,resendAt=0,rsTimer=null,chan=null,notifs=[],rt=null;
 const own=i=>i.owner?(!!me&&i.owner===me.id):mine.includes(i.id);
@@ -243,7 +262,7 @@ if(error){authErr('Could not save. Try again.');return}
 profile={...profile,...patch};await startApp()}
 async function startApp(){$('auth').hidden=true;$('app').hidden=false;
 $('bellBtn').hidden=$('acctBtn').hidden=!(sb&&me);$('loginBtn').hidden=!(sb&&!me);
-await load();render();
+await load();const hv=location.hash.slice(1);go(VIEWS.includes(hv)?hv:view,false);
 if(sb&&me){await loadNotifs();subscribe()}}
 async function logout(){closeM();await sb.auth.signOut()}
 function signedOut(){me=null;profile=null;notifs=[];items=[];mine=[];
