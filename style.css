@@ -101,8 +101,8 @@ header{flex-wrap:wrap}
 }
 /* ---- 3D effects (CSS 3D transforms, no libraries) ---- */
 /* hero: a lost-and-found tag that floats, turns from LOST to FOUND and follows the pointer */
-.hero3d{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:center}
-.stage{perspective:900px;height:320px;display:flex;align-items:center;justify-content:center;position:relative;--px:0;--py:0}
+.hero3d{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:center}
+.stage{perspective:900px;height:380px;display:flex;align-items:center;justify-content:center;position:relative;--px:0;--py:0}
 .tagpar{transform-style:preserve-3d;transform:rotateX(calc(var(--py)*-9deg)) rotateY(calc(var(--px)*12deg));transition:transform .25s ease-out}
 .tagfl{transform-style:preserve-3d;animation:bob 4.5s ease-in-out infinite}
 .tag3d{width:170px;height:240px;position:relative;transform-style:preserve-3d;animation:tagturn 9s ease-in-out infinite}
@@ -121,6 +121,15 @@ header{flex-wrap:wrap}
 0%,38%{transform:rotateX(6deg) rotateY(-18deg) rotateZ(-3deg)}
 50%,88%{transform:rotateX(6deg) rotateY(162deg) rotateZ(3deg)}
 100%{transform:rotateX(6deg) rotateY(342deg) rotateZ(-3deg)}}
+.stage.webgl{perspective:none}
+.stage.webgl .tagpar,.stage.webgl .tshadow{display:none}
+.stage canvas{touch-action:pan-y}
+/* 3D campus map (WebGL) */
+.map3d{position:relative;height:clamp(340px,58vw,580px);background:var(--soft);border-radius:16px;overflow:hidden;margin-top:6px}
+.map3d canvas{cursor:grab}
+.map3d canvas:active{cursor:grabbing}
+.map3d-ctl{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.map3d-ctl .chip{background:var(--card);font-weight:600;padding:6px 12px}
 /* screens turn in like a page; cards fold in one after another */
 .view.flip{transform-origin:0 0;animation:viewIn .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewIn{from{opacity:0;transform:perspective(1200px) rotateY(-12deg) translateX(-24px)}to{opacity:1;transform:none}}
@@ -146,7 +155,7 @@ header{flex-wrap:wrap}
 .mp-g:hover .mp-b{filter:drop-shadow(0 8px 0 var(--tag))}
 @media(max-width:760px){
 .hero3d{grid-template-columns:1fr}
-.stage{height:250px;order:-1}
+.stage{height:290px;order:-1}
 .tag3d{transform-origin:center}
 .tagpar{transform:scale(.85)}
 }
