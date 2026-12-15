@@ -10,17 +10,18 @@ The site is menu-driven. The top menu has Home, Browse, Campus map and My report
 - My reports: everything you posted. Guest reports are remembered on this device only.
 On phones the menu folds into a "Menu" button. The address bar follows the screen (#browse, #map, #mine), so the Back button works.
 
-## 3D effects
-Built with CSS 3D transforms and a few lines of JavaScript, so there is nothing to install and nothing to pay for.
-- Home: a floating lost-and-found tag that turns from LOST to FOUND and leans towards the mouse pointer.
-- Screens turn in like pages when you pick a menu item, and report cards fold in one after another.
-- Cards and tiles tilt towards the mouse (mouse only, not touch screens).
-- The report pop-up swings up; buttons press down like keys; campus-map blocks look raised and lift on hover.
-- If a device has "reduce motion" switched on, all animation is turned off automatically and the tag stays still.
-To tone things down, change the angles in style.css (search "3D effects") or the numbers 12 and 10 in the tilt code in script.js.
+## 3D (real WebGL, free)
+Files: scene3d.js (the 3D scenes) plus three.js, which index.html loads from a free CDN (cdn.jsdelivr.net, three.js version r149, pinned). It needs an internet connection the first time; nothing is installed and nothing is paid for.
+- Home: a 3D lost-and-found tag (turns from LOST to FOUND, leans towards the mouse) with a key, magnifier, phone and ID card orbiting it.
+- Campus map: a 3D campus built from the same landmark data as the old flat map. Buildings rise when the screen opens; drag to rotate (a sideways swipe on phones), use + / - / rotate / Reset buttons, click a building to select it (it lifts and turns yellow). Red and green pins show open lost / found reports and drop in when they are added.
+- The "Choose a place" list under the map does the same as clicking a building, which also works with keyboard and screen readers.
+- Everywhere else: screens turn in like pages, cards fold in and tilt towards the mouse, the report pop-up swings up, buttons press down like keys.
+- If WebGL or the CDN is not available, the page falls back to the CSS tag and the flat SVG map by itself. If a device has "reduce motion" switched on, animation is turned off and the scenes show a still frame.
+- The small map inside report details and the form stays flat on purpose, so choosing a place is quick.
+To change the look, edit the colours and heights in scene3d.js (heightOf, applyTheme) or the CSS variables in style.css.
 
 ## Run
-Keep the three web files in the same folder and open index.html (use Live Server so the login code works reliably).
+Keep the web files (index.html, style.css, script.js, scene3d.js) in the same folder and open index.html (use Live Server so the login code works reliably).
 
 ## Database
 Run schema.sql once in Supabase > SQL Editor. It is safe to run again on the project you already have: it adds the new tables, moves existing contact details into the private table and then removes the old public contact columns, and tightens the access rules.
