@@ -10,6 +10,15 @@ The site is menu-driven. The top menu has Home, Browse, Campus map and My report
 - My reports: everything you posted. Guest reports are remembered on this device only.
 On phones the menu folds into a "Menu" button. The address bar follows the screen (#browse, #map, #mine), so the Back button works.
 
+## 3D effects
+Built with CSS 3D transforms and a few lines of JavaScript, so there is nothing to install and nothing to pay for.
+- Home: a floating lost-and-found tag that turns from LOST to FOUND and leans towards the mouse pointer.
+- Screens turn in like pages when you pick a menu item, and report cards fold in one after another.
+- Cards and tiles tilt towards the mouse (mouse only, not touch screens).
+- The report pop-up swings up; buttons press down like keys; campus-map blocks look raised and lift on hover.
+- If a device has "reduce motion" switched on, all animation is turned off automatically and the tag stays still.
+To tone things down, change the angles in style.css (search "3D effects") or the numbers 12 and 10 in the tilt code in script.js.
+
 ## Run
 Keep the three web files in the same folder and open index.html (use Live Server so the login code works reliably).
 
