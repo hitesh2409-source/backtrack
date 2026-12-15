@@ -33,11 +33,20 @@
 
 <main>
 <section class="view" id="v-home">
-<div class="hero">
+<div class="hero hero3d" id="hero3d">
+<div class="hero-copy">
 <h1>Lost something on campus?</h1>
 <p class="sub">Report it in a minute. BackTrack checks new reports against everything already posted and suggests matches, so items find their way back.</p>
 <div class="cta"><button class="btn primary" onclick="openForm('lost')">I lost something</button><button class="btn" onclick="openForm('found')">I found something</button></div>
 <div class="stats" id="stats"></div>
+</div>
+<div class="stage" id="stage" aria-hidden="true">
+<div class="tagpar"><div class="tagfl"><div class="tag3d">
+<div class="face front"><span class="hole"></span><b class="stamp lostst">LOST</b><span class="bars"></span><small>Tag no. 0417</small></div>
+<div class="face back"><span class="hole"></span><b class="stamp foundst">FOUND</b><span class="bars"></span><small>Back with you</small></div>
+</div></div></div>
+<div class="tshadow"></div>
+</div>
 </div>
 <div class="tiles">
 <button class="tile" onclick="go('browse')"><b>Browse reports</b><span class="meta" id="tBrowse">Search lost and found items</span></button>
