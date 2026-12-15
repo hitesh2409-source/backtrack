@@ -64,7 +64,8 @@
 </section>
 
 <section class="view" id="v-map" hidden>
-<h2 class="vh">Campus map</h2><p class="meta">Tap a block to see what was reported there. Red = lost, green = found.</p>
+<h2 class="vh">Campus map</h2><p class="meta" id="maphint">Tap a block to see what was reported there. Red = lost, green = found.</p>
+<div class="bar" style="margin:12px 0"><select id="mapSel" aria-label="Choose a place" style="flex:1 1 220px" onchange="f.mp=this.value;render()"><option value="">Choose a place…</option></select></div>
 <div id="mapbox"></div>
 <div id="mapinfo"></div>
 <div class="grid" id="mgrid"></div>
@@ -78,6 +79,8 @@
 </div>
 <div class="ov" id="ov" onclick="if(event.target===this)closeM()"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="scene3d.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
