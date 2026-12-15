@@ -120,7 +120,7 @@ function go(v,push){if(!VIEWS.includes(v))v='home';view=v;
 VIEWS.forEach(x=>{const e=$('v-'+x);if(e)e.hidden=x!==v});
 document.querySelectorAll('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 closeMenu();if(push!==false&&location.hash.slice(1)!==v)location.hash=v;
-window.scrollTo(0,0);render();
+window.scrollTo(0,0);if(window.BT3D)BT3D.setView(v);render();
 const ve=$('v-'+v);ve.classList.remove('flip');void ve.offsetWidth;ve.classList.add('flip');clearTimeout(flipT);flipT=setTimeout(()=>ve.classList.remove('flip'),1600)}
 let flipT=null;
 /* ---- 3D: cards and tiles tilt towards the mouse; the hero tag follows the pointer. Off for touch screens and for people who asked their device for less motion. ---- */
@@ -139,13 +139,19 @@ document.addEventListener('pointerout',e=>{if(!e.relatedTarget)untilt()});
 function toggleMenu(){const o=$('menu').classList.toggle('open');$('menuBtn').setAttribute('aria-expanded',o)}
 function closeMenu(){$('menu').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)go(v,false)});
+let m3=false;
+/* 3D scenes (scene3d.js + three.js). If WebGL is missing, the CSS tag and the flat SVG map are used instead. */
+function initThree(){if(!window.BT3D||!BT3D.ok)return;
+BT3D.initHero();m3=BT3D.initMap(MAP,mapClick);
+if(m3)$('maphint').textContent='Tap a building to see what was reported there. Drag to turn the campus, use + and − to zoom. Red pins = lost, green pins = found.'}
 function render(){
 const open=items.filter(i=>i.status==='open'),myN=items.filter(i=>own(i)).length;
 $('stats').innerHTML='<span><b>'+open.filter(i=>i.type==='lost').length+'</b>items lost</span><span><b>'+open.filter(i=>i.type==='found').length+'</b>items found</span><span><b>'+items.filter(i=>i.status==='resolved').length+'</b>reunited</span>';
 $('tBrowse').textContent=open.length+' open '+(open.length===1?'report':'reports')+' to search';
 $('tMine').textContent=myN?myN+(myN===1?' report':' reports')+' posted by you':'Reports you post appear here';
 $('chips').innerHTML=['all'].concat(CATS).map(c=>'<button class="chip" aria-pressed="'+(f.cat===c)+'" onclick="f.cat=\''+c.replace(/'/g,"\\'")+'\';render()">'+(c==='all'?'All categories':esc(c))+'</button>').join('')+(f.place?'<button class="chip" aria-pressed="true" onclick="f.place=\'\';render()">Place: '+esc(f.place)+' ✕</button>':'');
-$('mapbox').innerHTML=mapSVG({counts:placeCounts(),sel:f.mp});
+if(m3)BT3D.updateMap(placeCounts(),f.mp);else $('mapbox').innerHTML=mapSVG({counts:placeCounts(),sel:f.mp});
+$('mapSel').value=f.mp||'';
 const at=f.mp?items.filter(i=>i.place===f.mp).sort(byNew):[];
 $('mapinfo').innerHTML=f.mp?'<div class="box"><b>'+esc(f.mp)+'</b><div class="meta">'+(at.length?at.length+(at.length===1?' report':' reports')+' here':'Nothing reported here yet')+'</div>'+(at.length?'<div class="actions" style="margin-top:10px"><button class="btn" onclick="f.place=f.mp;f.mp=\'\';go(\'browse\')">See these in Browse</button></div>':'')+'</div>':'';
 $('mgrid').innerHTML=at.map(cardH).join('');
@@ -285,6 +291,7 @@ if(chan){sb.removeChannel(chan);chan=null}
 try{localStorage.removeItem(KEY)}catch(e){}
 document.title='BackTrack: Campus Lost & Found';closeM();startApp()}
 async function boot(){
+$('mapSel').innerHTML+=PLACES.map(p=>'<option>'+esc(p)+'</option>').join('');initThree();
 if(!(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)){await startApp();return}
 sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')setTimeout(signedOut,0)});
