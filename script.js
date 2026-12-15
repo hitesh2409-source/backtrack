@@ -112,7 +112,7 @@ const url=c.toDataURL('image/jpeg',.7);
 const t=document.createElement('canvas');t.width=t.height=32;const x=t.getContext('2d');x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data,h=new Array(64).fill(0);
 for(let i=0;i<d.length;i+=4)h[(d[i]>>6)*16+(d[i+1]>>6)*4+(d[i+2]>>6)]++;
 curPhoto={url,sig:h.map(v=>+(v/1024).toFixed(4))};$('pv').innerHTML=pvImg(url)};im.src=r.result};r.readAsDataURL(file)}
-const cardH=i=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>';
+const cardH=(i,n)=>'<button class="card '+i.type+(i.status==='resolved'?' done':'')+'" style="--i:'+Math.min(n||0,10)+'" onclick="showItem('+i.id+')"><div class="badge">'+(i.status==='resolved'?'Reunited':i.type==='lost'?'Lost':'Found')+'</div><h3>'+esc(i.title)+'</h3><div class="meta">'+esc(i.place)+', '+when(i.date)+'</div><div class="meta">'+esc(i.cat)+'</div></button>';
 const emptyH=t=>'<div class="empty" style="grid-column:1/-1">'+t+'</div>';
 const byNew=(a,b)=>(a.status==='resolved')-(b.status==='resolved')||new Date(b.date)-new Date(a.date)||b.id-a.id;
 /* ---- Menu: each menu item opens its own screen (Home, Browse, Campus map, My reports). The address bar follows (#browse etc.), so the browser Back button works. ---- */
@@ -120,7 +120,22 @@ function go(v,push){if(!VIEWS.includes(v))v='home';view=v;
 VIEWS.forEach(x=>{const e=$('v-'+x);if(e)e.hidden=x!==v});
 document.querySelectorAll('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 closeMenu();if(push!==false&&location.hash.slice(1)!==v)location.hash=v;
-window.scrollTo(0,0);render()}
+window.scrollTo(0,0);render();
+const ve=$('v-'+v);ve.classList.remove('flip');void ve.offsetWidth;ve.classList.add('flip');clearTimeout(flipT);flipT=setTimeout(()=>ve.classList.remove('flip'),1600)}
+let flipT=null;
+/* ---- 3D: cards and tiles tilt towards the mouse; the hero tag follows the pointer. Off for touch screens and for people who asked their device for less motion. ---- */
+const REDUCE=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+let tiltEl=null;
+function untilt(){if(!tiltEl)return;tiltEl.classList.remove('tilt');tiltEl.style.removeProperty('--rx');tiltEl.style.removeProperty('--ry');tiltEl=null}
+document.addEventListener('pointermove',e=>{if(REDUCE||e.pointerType!=='mouse')return;
+const t=e.target.closest&&e.target.closest('.card,.tile');
+if(tiltEl&&tiltEl!==t)untilt();
+const st=$('stage'),hr=$('hero3d');
+if(st&&hr){if(hr.contains(e.target)){const r=st.getBoundingClientRect();st.style.setProperty('--px',Math.max(-1,Math.min(1,(e.clientX-r.left)/r.width*2-1)).toFixed(2));st.style.setProperty('--py',Math.max(-1,Math.min(1,(e.clientY-r.top)/r.height*2-1)).toFixed(2))}else{st.style.setProperty('--px',0);st.style.setProperty('--py',0)}}
+if(!t)return;tiltEl=t;
+const r=t.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+t.classList.add('tilt');t.style.setProperty('--ry',(x*12).toFixed(1)+'deg');t.style.setProperty('--rx',(-y*10).toFixed(1)+'deg')});
+document.addEventListener('pointerout',e=>{if(!e.relatedTarget)untilt()});
 function toggleMenu(){const o=$('menu').classList.toggle('open');$('menuBtn').setAttribute('aria-expanded',o)}
 function closeMenu(){$('menu').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false')}
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view)go(v,false)});
