@@ -99,6 +99,61 @@ header{flex-wrap:wrap}
 .bell{justify-content:flex-start}
 .dot{right:10px;top:50%;transform:translateY(-50%)}
 }
+/* ---- 3D effects (CSS 3D transforms, no libraries) ---- */
+/* hero: a lost-and-found tag that floats, turns from LOST to FOUND and follows the pointer */
+.hero3d{display:grid;grid-template-columns:1.25fr .75fr;gap:20px;align-items:center}
+.stage{perspective:900px;height:320px;display:flex;align-items:center;justify-content:center;position:relative;--px:0;--py:0}
+.tagpar{transform-style:preserve-3d;transform:rotateX(calc(var(--py)*-9deg)) rotateY(calc(var(--px)*12deg));transition:transform .25s ease-out}
+.tagfl{transform-style:preserve-3d;animation:bob 4.5s ease-in-out infinite}
+.tag3d{width:170px;height:240px;position:relative;transform-style:preserve-3d;animation:tagturn 9s ease-in-out infinite}
+.face{position:absolute;inset:0;background:var(--tag);color:#14232F;border-radius:10px 10px 22px 22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:12px;padding:0 14px 20px;box-shadow:inset 0 0 0 3px rgba(20,35,47,.18),0 24px 30px -18px rgba(0,0,0,.45);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.face::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.38),rgba(255,255,255,0) 38%,rgba(0,0,0,.14))}
+.face.back{transform:rotateY(180deg)}
+.hole{position:absolute;top:16px;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:var(--bg);box-shadow:inset 0 3px 5px rgba(0,0,0,.4)}
+.stamp{font-size:30px;font-weight:800;letter-spacing:.06em;padding:4px 12px;border:4px solid;border-radius:8px;transform:rotate(-8deg);background:rgba(255,255,255,.35)}
+.lostst{color:#B3261E}.foundst{color:#0E6B4B}
+.bars{width:100px;height:34px;background:repeating-linear-gradient(90deg,#14232F 0 3px,transparent 3px 6px,#14232F 6px 7px,transparent 7px 11px)}
+.face small{font-weight:600;font-size:13px;letter-spacing:.04em}
+.tshadow{position:absolute;bottom:14px;left:50%;width:150px;height:22px;margin-left:-75px;border-radius:50%;background:rgba(0,0,0,.28);filter:blur(10px);animation:shadowp 4.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-8px)}50%{transform:translateY(8px)}}
+@keyframes shadowp{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.05);opacity:1}}
+@keyframes tagturn{
+0%,38%{transform:rotateX(6deg) rotateY(-18deg) rotateZ(-3deg)}
+50%,88%{transform:rotateX(6deg) rotateY(162deg) rotateZ(3deg)}
+100%{transform:rotateX(6deg) rotateY(342deg) rotateZ(-3deg)}}
+/* screens turn in like a page; cards fold in one after another */
+.view.flip{transform-origin:0 0;animation:viewIn .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:perspective(1200px) rotateY(-12deg) translateX(-24px)}to{opacity:1;transform:none}}
+.view.flip .card,.view.flip .tile{transform-origin:50% 0;animation:cardIn .6s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes cardIn{from{opacity:0;transform:perspective(800px) rotateX(-40deg) translateY(26px)}to{opacity:1;transform:perspective(800px)}}
+/* cards and tiles tilt towards the pointer (set from script.js) */
+.card,.tile{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out,box-shadow .25s}
+.card.tilt,.tile.tilt{box-shadow:0 22px 28px -16px rgba(0,0,0,.4);z-index:2}
+/* pop-up sheet swings up */
+.ov.on .sheet{transform-origin:50% 100%;animation:sheetIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetIn{from{opacity:0;transform:perspective(900px) rotateX(-16deg) translateY(36px)}to{opacity:1;transform:none}}
+/* buttons feel like physical keys */
+.btn{box-shadow:0 4px 0 var(--line);transition:transform .08s,box-shadow .08s}
+.btn.primary{box-shadow:0 4px 0 #C99A00}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 transparent}
+.authcard .btn.link{box-shadow:none}
+.authcard .btn.link:hover,.authcard .btn.link:active{transform:none}
+/* campus map: blocks look extruded and lift when hovered */
+.mp-g .mp-b{filter:drop-shadow(0 4px 0 var(--line))}
+.mp-g{transition:transform .18s}
+.mp-g:hover{transform:translateY(-4px)}
+.mp-g:hover .mp-b{filter:drop-shadow(0 8px 0 var(--tag))}
+@media(max-width:760px){
+.hero3d{grid-template-columns:1fr}
+.stage{height:250px;order:-1}
+.tag3d{transform-origin:center}
+.tagpar{transform:scale(.85)}
+}
+@media (prefers-reduced-motion:reduce){
+*,*::before,*::after{animation:none!important;transition:none!important}
+.tag3d{transform:rotateX(6deg) rotateY(-18deg) rotateZ(-3deg)}
+}
 /* ---- Login, alerts, account ---- */
 [hidden]{display:none!important}
 .hbtns{display:flex;gap:8px;align-items:center}
